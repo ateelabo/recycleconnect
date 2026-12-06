@@ -18,3 +18,39 @@
 .custom-scrollbar { scrollbar-color: #7d9385 #f4f7f4; }
 .custom-scrollbar::-webkit-scrollbar-thumb { background: #7d9385; }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #61796b; }
+
+/* Forest-green screen palette. The RecycleConnect mark keeps its own colors. */
+:root {
+  --color-green-50: #103b21;
+  --color-green-100: #0d351b;
+  --color-green-200: #174a2a;
+  --color-green-300: #235b35;
+  --color-green-500: #0a3b1d;
+  --color-green-600: #073318;
+  --color-green-700: #052b14;
+  --color-green-800: #042411;
+  --color-green-900: #031d0d;
+  --color-emerald-100: #174a2a;
+  --color-emerald-600: #073318;
+}
+
+.custom-scrollbar { scrollbar-color: #0a3b1d #103b21; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #0a3b1d; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #073318; }
+
+/* Give text and icons readable contrast on the newly dark green surfaces. */
+.bg-green-50, .bg-green-100, .bg-green-200, .bg-green-300 { color: #f4f7f4; }
+.bg-green-50:is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-100:is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-200:is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-300:is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-50 :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-100 :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-200 :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-300 :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600) { color: #f4f7f4; }
+.bg-green-50 .bg-white, .bg-green-100 .bg-white, .bg-green-200 .bg-white, .bg-green-300 .bg-white { color: #17211a; }
+.bg-green-50 .bg-white :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-100 .bg-white :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-200 .bg-white :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-300 .bg-white :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600) { color: #17211a; }
+[class~="hover:bg-green-50"]:hover, [class~="hover:bg-green-100"]:hover { background-color: #103b21; color: #f4f7f4; }

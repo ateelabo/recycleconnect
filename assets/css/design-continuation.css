@@ -1,9 +1,9 @@
 :root {
   color-scheme: light;
-  --rc-green: #61796b;
-  --rc-green-dark: #43594b;
-  --rc-green-soft: #e8efea;
-  --rc-lime: #dce8df;
+  --rc-green: #0a3b1d;
+  --rc-green-dark: #052b14;
+  --rc-green-soft: #103b21;
+  --rc-lime: #174a2a;
   --rc-ink: #171b19;
   --rc-muted: #68716c;
   --rc-line: #d8dfda;
@@ -33,7 +33,7 @@ button { font: inherit; }
 .rc-card h2,.rc-card h3 { margin: 0; }
 .rc-card h2 { font-size: 18px; }
 .rc-subtitle { margin: 5px 0 0; color: var(--rc-muted); font-size: 13px; line-height: 1.4; }
-.rc-soft-card { background: #dff1e6; border-color: #a6c9b5; }
+.rc-soft-card { background: var(--rc-green-soft); border-color: var(--rc-green); color: #f4f7f4; }
 .rc-alert { border: 1px solid #e4a7a7; border-radius: 14px; padding: 14px; background: #f2d3d3; color: #703535; }
 .rc-alert strong { display: block; font-size: 17px; }
 .rc-pill { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; background: var(--rc-lime); color: var(--rc-green-dark); font-size: 12px; font-weight: 750; white-space: nowrap; }
@@ -46,7 +46,7 @@ button { font: inherit; }
 .rc-material-name { font-weight: 750; font-size: 14px; }
 .rc-material-detail { margin-top: 3px; color: var(--rc-muted); font-size: 12px; }
 .rc-amount { color: var(--rc-green); font-size: 14px; font-weight: 800; white-space: nowrap; }
-.rc-total { margin-top: 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 14px; border-radius: 13px; background: #e0f0e7; }
+.rc-total { margin-top: 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 14px; border-radius: 13px; background: var(--rc-green-soft); color: #f4f7f4; }
 .rc-total strong { font-size: 16px; }
 .rc-total .rc-points { grid-column: 1 / -1; color: var(--rc-green); font-size: 14px; font-weight: 750; }
 .rc-button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
@@ -61,9 +61,9 @@ button { font: inherit; }
 .rc-nav a { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #5c625e; text-decoration: none; font-size: 11px; font-weight: 650; }
 .rc-nav a.active { color: var(--rc-green); }
 .rc-nav-icon { font-size: 20px; line-height: 1; }
-.rc-map { position: relative; height: 194px; overflow: hidden; border: 1px solid #d2e0d5; border-radius: 13px; background: linear-gradient(30deg,transparent 47%,#d5e2d8 48%,#d5e2d8 50%,transparent 51%),linear-gradient(120deg,transparent 47%,#d5e2d8 48%,#d5e2d8 50%,transparent 51%),#e8f2eb; background-size: 75px 65px,90px 80px,auto; }
+.rc-map { position: relative; height: 194px; overflow: hidden; border: 1px solid #174a2a; border-radius: 13px; background: linear-gradient(30deg,transparent 47%,#235b35 48%,#235b35 50%,transparent 51%),linear-gradient(120deg,transparent 47%,#235b35 48%,#235b35 50%,transparent 51%),#103b21; background-size: 75px 65px,90px 80px,auto; }
 .rc-route { position: absolute; inset: 18% 17%; border: 5px solid var(--rc-green); border-left-color: transparent; border-bottom-color: transparent; border-radius: 50% 52% 35% 50%; transform: rotate(15deg); }
-.rc-map-marker { position: absolute; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #c7e5d2; font-size: 24px; }
+.rc-map-marker { position: absolute; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #174a2a; color: #f4f7f4; font-size: 24px; }
 .rc-map-marker.home { right: 16%; top: 24%; }
 .rc-map-marker.truck { left: 15%; bottom: 22%; }
 .rc-status-track { display: grid; grid-template-columns: repeat(5,1fr); gap: 5px; margin: 16px 0 5px; }
@@ -75,13 +75,14 @@ button { font: inherit; }
 .rc-progress .done { border-color: var(--rc-green); color: var(--rc-green); font-weight: 700; }
 .rc-scale { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 13px; border: 1px solid var(--rc-line); border-radius: 14px; background: #fff; }
 .rc-scale-reading { color: var(--rc-green); font-size: 25px; font-weight: 800; }
-.rc-photo-placeholder { min-height: 150px; margin-top: 12px; border-radius: 13px; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #d9fbf4 0 12%, transparent 13%),radial-gradient(circle at 64% 46%, #a9e8d6 0 17%, transparent 18%),radial-gradient(circle at 45% 70%,#e3f6cd 0 20%,transparent 21%),linear-gradient(135deg,#bceee3,#dff1d4); font-size: 48px; }
-.rc-checkmark { width: 102px; height: 102px; display: grid; place-items: center; margin: 18px auto; border-radius: 50%; background: #d7f4da; color: var(--rc-green); font-size: 56px; }
+.rc-photo-placeholder { min-height: 150px; margin-top: 12px; border-radius: 13px; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #235b35 0 12%, transparent 13%),radial-gradient(circle at 64% 46%, #174a2a 0 17%, transparent 18%),radial-gradient(circle at 45% 70%,#103b21 0 20%,transparent 21%),linear-gradient(135deg,#0a3b1d,#052b14); font-size: 48px; }
+.rc-checkmark { width: 102px; height: 102px; display: grid; place-items: center; margin: 18px auto; border-radius: 50%; background: var(--rc-green-soft); color: #fff; font-size: 56px; }
+.rc-icon-button, .rc-top-tag, .rc-pill { color: #f4f7f4; }
 .rc-success { text-align: center; padding-top: 8px; }
 .rc-success h2 { font-size: 25px; }
 .rc-success .rc-card { text-align: left; }
 .rc-collector { display: grid; grid-template-columns: 48px 1fr auto; gap: 10px; align-items: center; }
-.rc-avatar { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #d7e9dd; font-size: 24px; }
+.rc-avatar { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--rc-green-soft); color: #f4f7f4; font-size: 24px; }
 .rc-metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 15px 0; }
 .rc-metric { padding: 12px 7px; border: 1px solid var(--rc-line); border-radius: 12px; background: #fff; text-align: center; }
 .rc-metric strong { display: block; font-size: 17px; }
