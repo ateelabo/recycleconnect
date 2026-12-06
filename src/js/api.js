@@ -78,9 +78,9 @@
         });
         return { ...data, session: saveSession(data) };
       },
-      async login(identity, password) {
+      async login(identity, password, expectedRole) {
         const data = await request("/auth/login", {
-          method: "POST", body: JSON.stringify({ identity, password })
+          method: "POST", body: JSON.stringify({ identity, password, expected_role: expectedRole })
         });
         return { ...data, session: saveSession(data) };
       },

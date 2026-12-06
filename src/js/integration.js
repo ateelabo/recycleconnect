@@ -70,7 +70,7 @@
       const message = $("login-message");
       try {
         show(message, "Signing in…");
-        const result = await api.auth.login($("identity").value.trim(), $("password").value);
+        const result = await api.auth.login($("identity").value.trim(), $("password").value, role);
         if (result.session.role === "COLLECTOR") {
           location.href = "./collector-dashboard.html";
           return;
@@ -139,14 +139,31 @@
     const params = new URLSearchParams(location.search);
     const role = (params.get("role") || localStorage.getItem("recycleconnect_role") || "household").toLowerCase();
     const form = $("onboarding-form");
+    const message = $("form-message");
+    const locationMessage = $("location-message");
+    const addressIsComplete = () => Boolean($("street")?.value.trim() && $("city")?.value.trim());
+    const clearAddressPrompts = () => {
+      if (addressIsComplete() && locationMessage) {
+        locationMessage.textContent = "";
+        locationMessage.classList.add("hidden");
+      }
+      if (addressIsComplete() && message && /address|street|city/i.test(message.textContent)) {
+        show(message, "");
+      }
+    };
+    ["street", "city"].forEach((id) => $(id)?.addEventListener("input", clearAddressPrompts));
+    $("estate-name")?.addEventListener("input", () => {
+      if (role === "estate" && $("estate-name").value.trim() && /estate/i.test(message?.textContent || "")) show(message, "");
+    });
     form?.addEventListener("submit", async (event) => {
       event.preventDefault(); event.stopImmediatePropagation();
-      const message = $("form-message");
       if (!session().authenticated) { show(message, "Sign in before saving your pickup address.", true); return; }
       const interval = document.querySelector('input[name="interval"]:checked');
       if (!interval) { show(message, "Please choose a collection interval.", true); return; }
       const street = $("street").value.trim();
       const city = $("city").value.trim();
+      if (!street || !city) { show(message, "Enter your street address and city.", true); return; }
+      if (role === "estate" && !$("estate-name").value.trim()) { show(message, "Enter your estate name.", true); return; }
       const landmark = $("landmark").value.trim();
       const position = JSON.parse(localStorage.getItem("recycleconnect_coordinates") || "null");
       const address = [street, city, landmark].filter(Boolean).join(", ");
@@ -170,12 +187,33 @@
     }, true);
     $("location-button")?.addEventListener("click", (event) => {
       event.stopImmediatePropagation();
-      if (!navigator.geolocation) return;
+      const status = $("location-status");
+      if (!navigator.geolocation) {
+        if (locationMessage) {
+          locationMessage.textContent = "Location is not supported by this browser. Please enter your address manually.";
+          locationMessage.classList.remove("hidden");
+        }
+        return;
+      }
+      if (status) status.textContent = "Locating...";
+      if (locationMessage) {
+        locationMessage.textContent = "Please allow location access when your browser asks.";
+        locationMessage.classList.remove("hidden");
+      }
       navigator.geolocation.getCurrentPosition((pos) => {
         localStorage.setItem("recycleconnect_coordinates", JSON.stringify({
           lat: pos.coords.latitude, lng: pos.coords.longitude
         }));
-      });
+        if (status) status.textContent = "Detected";
+        if (locationMessage) locationMessage.textContent = "Location detected. Please enter your street address and city below.";
+      }, (error) => {
+        if (status) status.textContent = "Try Again";
+        if (locationMessage) {
+          locationMessage.textContent = error.code === error.PERMISSION_DENIED
+            ? "Location permission was denied. You can still enter your address manually."
+            : "Unable to detect your location. Please enter your address manually.";
+        }
+      }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
     }, true);
   }
 
@@ -211,7 +249,7 @@
         if ($("avatar")) $("avatar").textContent = name.charAt(0).toUpperCase();
         if ($("pickup-address")) $("pickup-address").textContent = user.address || profile.address || "Add your pickup address.";
         if ($("wallet-balance")) $("wallet-balance").textContent = dashboard.wallet_balance_formatted || "₦" + Number(dashboard.wallet_balance || 0).toLocaleString("en-NG");
-        if ($("wallet-points")) $("wallet-points").textContent = "Wallet credited after completed pickups";
+        if ($("wallet-points")) $("wallet-points").textContent = Number(dashboard.points_balance ?? dashboard.wallet_balance ?? 0).toLocaleString("en-NG") + " Points";
         if ($("pickup-status")) $("pickup-status").textContent = statusText(dashboard.next_pickup?.status);
         const assignedCollector = dashboard.next_pickup?.collector_name;
         const collectorBadge = dashboard.next_pickup?.collector_badge_id;
@@ -338,8 +376,9 @@
       event.preventDefault(); event.stopImmediatePropagation();
       const file = $("oneoff-photo").files[0];
       const message = $("oneoff-message");
-      if (!file) { show(message, "Choose a load photo first.", true); return; }
       const chosen = $("oneoff-material").value.toUpperCase();
+      if (!chosen) { show(message, "Choose a material type.", true); return; }
+      if (!file) { show(message, "Choose a load photo first.", true); return; }
       const materials = chosen === "MIXED" ? ["PET", "CANS", "CARTONS", "GLASS"] : [chosen];
       try {
         show(message, "Submitting pickup request…");
@@ -349,6 +388,9 @@
         setTimeout(() => location.reload(), 500);
       } catch (error) { show(message, error.message, true); }
     }, true);
+    $("oneoff-material")?.addEventListener("change", () => {
+      if ($("oneoff-material").value && /material/i.test($("oneoff-message")?.textContent || "")) show($("oneoff-message"), "");
+    });
   }
 
   if (page === "profile-settings.html") {
@@ -456,8 +498,9 @@
     if (redeemButton) redeemButton.disabled = true;
     api.pickups.dashboard().then((data) => {
       if (page === "balance-history.html") {
-        if ($("history-points")) $("history-points").textContent = "Wallet";
-        if ($("history-naira")) $("history-naira").textContent = data.wallet_balance_formatted || "₦" + Number(data.wallet_balance || 0).toLocaleString("en-NG");
+        const walletValue = data.wallet_balance_formatted || "₦" + Number(data.wallet_balance || 0).toLocaleString("en-NG");
+        if ($("history-points")) $("history-points").textContent = walletValue;
+        if ($("history-naira")) $("history-naira").textContent = walletValue;
       const button = $("redeem-button"); if (button) { button.disabled = true; button.title = "Redemption is not supported by the backend API"; }
         const list = $("history-list");
         if (list) {
@@ -470,8 +513,9 @@
           if (!data.history?.length) list.textContent = "No pickup activity yet.";
         }
       } else {
-        if ($("rewards-points")) $("rewards-points").textContent = "Points are not provided by this backend";
-        if ($("rewards-naira")) $("rewards-naira").textContent = data.wallet_balance_formatted || "₦" + Number(data.wallet_balance || 0).toLocaleString("en-NG");
+        const points = Number(data.points_balance ?? data.wallet_balance ?? 0);
+        if ($("rewards-points")) $("rewards-points").textContent = points.toLocaleString("en-NG") + " Points";
+        if ($("rewards-naira")) $("rewards-naira").textContent = "₦" + points.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const button = $("open-redeem"); if (button) { button.disabled = true; button.title = "Redemption is not supported by the backend API"; }
         const list = $("rewards-history");
         if (list) list.textContent = (data.history || []).map((item) => item.status + " pickup · " + (item.total_kg || 0) + " kg · ₦" + Number(item.total_payout || 0).toLocaleString("en-NG")).join("\n") || "No pickup activity yet.";
