@@ -15,7 +15,7 @@
 }
 
 * { box-sizing: border-box; }
-body.rc-page { margin: 0; min-height: 100vh; background: #e9eeeb; color: var(--rc-ink); }
+body.rc-page { margin: 0; min-height: 100vh; background: #f7f8f6; color: var(--rc-ink); }
 a { color: inherit; }
 button { font: inherit; }
 .rc-phone { position: relative; width: min(100%, 440px); min-height: 100vh; margin: 0 auto; padding: 0 16px 92px; background: var(--rc-bg); box-shadow: 0 0 28px #17241a12; overflow: hidden; }
