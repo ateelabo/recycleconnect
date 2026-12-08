@@ -323,50 +323,6 @@
       );
     });
 
-    // Save profile
-    document.getElementById("onboarding-form").addEventListener("submit", (event) => {
-      event.preventDefault();
-
-      const message = document.getElementById("form-message");
-      const interval = document.querySelector(
-        'input[name="interval"]:checked'
-      );
-
-      if (!interval) {
-        message.textContent = "Please choose a collection interval.";
-        return;
-      }
-
-      const profile = {
-        ...previousProfile,
-        role,
-        fullName: previousProfile.fullName || "",
-        phone: previousProfile.phone || "",
-        houseNumber: previousProfile.houseNumber || "",
-        street: document.getElementById("street").value.trim(),
-        city: document.getElementById("city").value.trim(),
-        state: previousProfile.state || "",
-        postalCode: document.getElementById("postal-code").value.trim(),
-        landmark: document.getElementById("landmark").value.trim(),
-        estateName: estateName.value.trim(),
-        interval: interval.value,
-        materials: previousProfile.materials || [],
-        coordinates: currentCoordinates
-      };
-
-      localStorage.setItem(
-        "recycleconnect_profile",
-        JSON.stringify(profile)
-      );
-
-      message.classList.remove("text-red-600");
-      message.classList.add("text-green-700");
-      message.textContent = "Your address has been saved successfully!";
-
-      setTimeout(() => {
-        window.location.href = "./household-dashboard.html";
-      }, 800);
-    });
   </script>
 
 <script src="../src/js/config/config.js"></script>

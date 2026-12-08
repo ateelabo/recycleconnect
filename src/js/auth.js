@@ -33,6 +33,12 @@
           messageElement.textContent = "Signing in…";
           const result = await api.signInWithGoogle(credentialResponse.credential, activeRole);
           const destination = nextPage(result.session, result.is_new_user);
+          if (result.session.role === "COLLECTOR") {
+            const status = await api.collectors.profile();
+            destination.href = status.kyc_status === "APPROVED"
+              ? "./collector-home-dashboard.html"
+              : "./collector-dashboard.html";
+          }
           if (destination.message) {
             messageElement.textContent = destination.message;
             return;

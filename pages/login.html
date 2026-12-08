@@ -118,10 +118,7 @@
           </div>
 
           <div class="mt-2 text-right">
-            <a href="#" id="forgot-link"
-              class="text-xs font-semibold text-green-700 hover:underline">
-              Forgot Password?
-            </a>
+            <span class="text-xs text-slate-500">Password reset isn’t available yet.</span>
           </div>
         </div>
 
@@ -175,9 +172,6 @@
 
   
 <script>
-  // Navigate to Sign Up without a role parameter
-  document.getElementById("signup-link").href = "./signup.html";
-
   // Show / hide password
   const password = document.getElementById("password");
   const toggleButton = document.getElementById("toggle-password");
@@ -201,27 +195,6 @@
     toggleButton.setAttribute("aria-pressed", String(isHidden));
   });
 
-  // The shared integration script submits the credentials to the API.
-  document.getElementById("login-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-
-    document.getElementById("login-message").textContent =
-      "Use your email or phone and password to sign in.";
-  });
-
-  // Forgot password
-  document.getElementById("forgot-link").addEventListener("click", (event) => {
-    event.preventDefault();
-
-    document.getElementById("login-message").textContent =
-      "Password resets are not available yet.";
-  });
-
-  // Google authentication placeholder
-  document.getElementById("google-button").addEventListener("click", () => {
-    document.getElementById("login-message").textContent =
-      "Continue with Google to sign in.";
-  });
 </script>
 
 <script src="../src/js/config/config.js"></script>

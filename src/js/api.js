@@ -84,6 +84,10 @@
         });
         return { ...data, session: saveSession(data) };
       },
+      changePassword: (currentPassword, newPassword) => request("/auth/password", {
+        method: "PATCH",
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+      }),
       verifyOtp: (phone, otp) => request("/auth/otp/verify", {
         method: "POST", body: JSON.stringify({ phone, otp })
       })
@@ -117,6 +121,7 @@
       })
     },
     collectors: {
+      profile: () => request("/collectors/profile"),
       submitKyc: (details) => request("/collectors/kyc", {
         method: "POST", body: JSON.stringify(details)
       }),

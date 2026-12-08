@@ -101,31 +101,48 @@
   }
 
   if (page === "collector-notification.html" || page === "collector-onsite-notification.html") {
-    if (!requireRole("HOUSEHOLD", "ESTATE")) return;
+    if (!requireRole("COLLECTOR")) return;
     const isOnsite = page === "collector-onsite-notification.html";
     const dashboard = $("dispatch-details");
-    api.pickups.dashboard().then((data) => {
-      const pickup = data.next_pickup;
-      const history = data.history || [];
-      const pending = history.find((item) => item.confirmation_status === "PENDING");
-      const latestNote = data.notifications?.[0];
-      if (!pickup && !pending) {
-        dashboard.replaceChildren(noticeBox("There is no active pickup or dispatch in your account."));
-        notice("dispatch-notice", "No live pickup data is available."); return;
+    api.collectors.mapPins("").then((data) => {
+      const pins = data.pins || [];
+      const visiblePins = isOnsite ? pins.filter((pin) => ["EN_ROUTE", "ARRIVED"].includes(pin.status)) : pins;
+      if (!visiblePins.length) {
+        dashboard.replaceChildren(noticeBox(isOnsite
+          ? "There are no pickups currently en route or awaiting arrival."
+          : "There are no available pickups in the dispatch queue."));
+        notice("dispatch-notice", "No active pickup data was returned by the backend."); return;
       }
       dashboard.replaceChildren();
-      const current = pickup || pending;
-      dashboard.append(infoRow("Pickup status", statusLabel(current.status)),
-        infoRow("Scheduled", dateText(current.scheduled_date)));
-      if (pickup) {
-        dashboard.append(infoRow("Collector", pickup.collector_name || "Not assigned yet"),
-          infoRow("Collector badge", pickup.collector_badge_id || "Not assigned yet"),
-          infoRow("Pickup address", session.user?.address || "Address unavailable"));
-      }
-      if (pending) dashboard.append(infoRow("Collected weight", `${Number(pending.total_kg || 0).toLocaleString("en-NG")} kg`),
-        infoRow("Wallet credit", money(pending.total_payout)));
-      if (latestNote?.message) dashboard.append(noticeBox(`Latest update: ${latestNote.message}`));
-      notice("dispatch-notice", isOnsite ? "Showing the latest pickup and weighing status from your account." : "Showing the latest dispatch data from your account.");
+      visiblePins.forEach((pin) => {
+        const card = document.createElement("article");
+        card.className = "rc-card rc-soft-card";
+        const heading = document.createElement("h2");
+        heading.textContent = statusLabel(pin.status);
+        card.append(heading, infoRow("Pickup time", dateText(pin.scheduled_date)),
+          infoRow("Address", pin.address || "Address unavailable"),
+          infoRow("Materials", (pin.materials || []).join(" · ") || "Not listed"));
+        const imageUrl = String(pin.load_photo_url || "").trim();
+        if (/^data:image\/(jpeg|png|webp);base64,/i.test(imageUrl) || /^https:\/\//i.test(imageUrl)) {
+          const image = document.createElement("img");
+          image.src = imageUrl;
+          image.alt = "Household pickup photo";
+          image.loading = "lazy";
+          image.className = "mt-3 max-h-48 w-full rounded-xl object-contain";
+          card.appendChild(image);
+        }
+        if (isOnsite && pin.status === "ARRIVED") {
+          const weigh = document.createElement("a");
+          weigh.href = "./collector-collection-confirm.html";
+          weigh.className = "rc-button block mt-3";
+          weigh.textContent = "Record weights";
+          card.appendChild(weigh);
+        }
+        dashboard.appendChild(card);
+      });
+      notice("dispatch-notice", isOnsite
+        ? "Showing live pickup status from the dispatch API."
+        : "Showing available pickups from the dispatch API.");
     }).catch((error) => {
       dashboard.replaceChildren(noticeBox(error.message || "Could not load pickup data."));
       notice("dispatch-notice", error.message || "Could not load pickup data.", true);

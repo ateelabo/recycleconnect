@@ -79,7 +79,7 @@
       localStorage.setItem("recycleconnect_role", role);
 
       window.location.href =
-        `./household-onboarding.html?role=${role}`;
+        `./auth-choice.html?role=${encodeURIComponent(role)}`;
     }
   </script>
 

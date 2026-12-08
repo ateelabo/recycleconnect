@@ -21,7 +21,7 @@
 
       <div class="flex items-center gap-3">
         <div class="hidden text-right sm:block">
-          <p id="header-name" class="text-sm font-bold">Demo User</p>
+          <p id="header-name" class="text-sm font-bold">Loading account…</p>
           <p id="header-role" class="text-xs text-slate-500">Household Account</p>
         </div>
         <div class="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 font-bold text-green-700" id="avatar">D</div>
@@ -50,11 +50,11 @@
         <div>
           <div class="flex items-center gap-2">
             <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-green-800">NEXT PICKUP</span>
-            <span id="pickup-status" class="text-xs font-medium">Scheduled</span>
+            <span id="pickup-status" class="text-xs font-medium">Loading…</span>
           </div>
 
           <h2 class="mt-4 text-2xl font-bold">Your next collection</h2>
-          <p id="pickup-time" class="mt-2 text-lg font-semibold">Saturday · 10:00 AM</p>
+          <p id="pickup-time" class="mt-2 text-lg font-semibold">Loading schedule…</p>
           <p id="pickup-address" class="mt-2 text-sm text-white/80">
             Complete your address during onboarding.
           </p>
@@ -99,9 +99,9 @@
     </div>
 
     <div class="min-w-0 flex-1">
-      <h3 id="assigned-collector-name" class="font-bold text-slate-900">Awaiting assignment</h3>
-      <p id="assigned-collector-id" class="mt-1 text-sm text-slate-600">Collector ID: Pending</p>
-      <p id="collector-identity-status" class="mt-1 text-xs font-medium text-amber-700">● Verification pending</p>
+      <h3 id="assigned-collector-name" class="font-bold text-slate-900">Loading assignment…</h3>
+      <p id="assigned-collector-id" class="mt-1 text-sm text-slate-600">Collector ID: —</p>
+      <p id="collector-identity-status" class="mt-1 text-xs font-medium text-amber-700">Loading verification status…</p>
     </div>
 
     <span class="text-2xl">♻️</span>
@@ -127,58 +127,9 @@
 
 </section>
 
-<!-- Estate Gate Security Evidence -->
-<section id="estate-security-section"
-  class="hidden rounded-2xl border border-amber-200 bg-white p-5 shadow-sm sm:p-6">
-
-  <div class="flex items-start gap-3">
-    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-xl">
-      <svg xmlns="http://www.w3.org/2000/svg"
-     class="text-green-600"
-     width="25" height="25"
-     viewBox="0 0 24 24"
-     fill="none" stroke="currentColor"
-     stroke-width="1.8"
-     stroke-linecap="round"
-     stroke-linejoin="round">
-  <path d="M14 5 16 8h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4l2-3z"/>
-  <circle cx="12" cy="14" r="3"/>
-</svg>
-    </div>
-
-    <div>
-      <h2 class="font-bold text-slate-900">Estate Gate Security Evidence</h2>
-      <p class="mt-1 text-sm text-slate-500">
-        Photo evidence of the estate entrance is required for collection verification.
-      </p>
-    </div>
-  </div>
-
-  <label for="estate-gate-photo"
-    class="mt-5 block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-6 text-center transition hover:border-green-500">
-
-    <span class="text-3xl">📷</span>
-    <span class="mt-2 block text-sm font-semibold text-slate-700">
-      Upload Estate Gate Photo
-    </span>
-    <span class="mt-1 block text-xs text-slate-400">
-      Select an image from your device
-    </span>
-
-    <input id="estate-gate-photo" type="file"
-      accept="image/*" class="hidden">
-  </label>
-
-  <img id="estate-gate-preview"
-    class="mt-4 hidden max-h-56 w-full rounded-xl object-cover"
-    alt="Estate gate photo preview">
-
-  <p id="estate-gate-message"
-    class="mt-3 text-xs text-slate-500"
-    aria-live="polite">
-    Demo interface. Photo verification will be connected to the collector backend.
-  </p>
-
+<section id="account-notifications" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+  <h2 class="text-lg font-bold text-slate-900">Account updates</h2>
+  <div id="account-notifications-list" class="mt-3 space-y-3" aria-live="polite">Loading account updates…</div>
 </section>
 
 <!-- Wallet -->
@@ -201,7 +152,7 @@
   <path d="M7 5V3h10v2"/>
 </svg>
         </div>
-        <h2 id="wallet-balance" class="mt-4 text-3xl font-bold text-slate-900">₦0.00</h2>
+        <h2 id="wallet-balance" class="mt-4 text-3xl font-bold text-slate-900">Loading…</h2>
         <p class="mt-2 text-xs text-slate-400">Your recycling earnings</p>
       </div>
 
@@ -221,7 +172,7 @@
   <path d="m9 8 2 2 4-4"/>
 </svg>
         </div>
-        <h2 id="wallet-points" class="mt-4 text-3xl font-bold text-green-700">0 Points</h2>
+        <h2 id="wallet-points" class="mt-4 text-3xl font-bold text-green-700">Loading…</h2>
         <p class="mt-2 text-xs text-slate-400">1 Point = ₦1</p>
       </div>
 
@@ -336,11 +287,11 @@
   <rect x="14" y="3" width="6" height="18" rx="1"/>
 </svg>
           <h3 class="mt-3 font-bold">Recurring Pickups</h3>
-          <p id="pause-description" class="mt-2 text-sm text-slate-500">Your regular pickup schedule is active.</p>
+          <p id="pause-description" class="mt-2 text-sm text-slate-500">Loading pickup preference…</p>
 
-          <button id="pause-toggle"
+          <button id="pause-toggle" disabled
             class="mt-5 w-full rounded-xl border border-slate-300 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-            Pause Pickups
+            Loading…
           </button>
         </div>
 
@@ -391,6 +342,7 @@
           Submit Pickup Request
         </button>
 
+        <p class="mt-2 text-xs text-slate-500">The photo is saved with the pickup request for the assigned collector.</p>
         <p id="oneoff-message" class="text-sm text-green-700" aria-live="polite"></p>
 
       </form>
@@ -483,412 +435,7 @@
 
   </main>
 
-  <script>
-    // Load user profile and session
-    const profile = JSON.parse(
-      localStorage.getItem("recycleconnect_profile") || "{}"
-    );
 
-    const session = JSON.parse(
-      localStorage.getItem("recycleconnect_session") || "{}"
-    );
-
-    const role = profile.role ||
-      localStorage.getItem("recycleconnect_role") || "household";
-
-    const name = profile.fullName ||
-      session.name || "Demo User";
-
-    const isEstate = role === "estate";
-
-    // Show estate security evidence only for estate accounts
-const estateSecuritySection = document.getElementById(
-  "estate-security-section"
-);
-
-if (isEstate) {
-  estateSecuritySection.classList.remove("hidden");
-}
-
-// Preview estate gate photo
-const estateGateInput = document.getElementById("estate-gate-photo");
-const estateGatePreview = document.getElementById("estate-gate-preview");
-const estateGateMessage = document.getElementById("estate-gate-message");
-
-estateGateInput.addEventListener("change", () => {
-  const file = estateGateInput.files[0];
-
-  if (!file) {
-    estateGatePreview.classList.add("hidden");
-    return;
-  }
-
-  if (!file.type.startsWith("image/")) {
-    alert("Please select a valid image.");
-    estateGateInput.value = "";
-    estateGatePreview.classList.add("hidden");
-    return;
-  }
-
-  estateGatePreview.src = URL.createObjectURL(file);
-  estateGatePreview.classList.remove("hidden");
-
-  estateGateMessage.textContent =
-    "Photo selected successfully. Backend verification is not yet connected.";
-});
-
-    document.getElementById("greeting-name").textContent =
-      name.split(" ")[0];
-
-    document.getElementById("header-name").textContent = name;
-
-    document.getElementById("header-role").textContent =
-      isEstate ? "Estate Account" : "Household Account";
-
-    document.getElementById("avatar").textContent =
-      name.charAt(0).toUpperCase();
-
-    const address = [
-      profile.houseNumber,
-      profile.street,
-      profile.city,
-      profile.state
-    ].filter(Boolean).join(", ");
-
-    document.getElementById("pickup-address").textContent =
-      address || "Complete your address during onboarding.";
-
-    const scheduledTime = isEstate ? "9:00 AM" : "10:00 AM";
-
-document.getElementById("pickup-time").textContent =
-  `Saturday · ${scheduledTime}`;
-
-document.getElementById("collector-pickup-time").textContent =
-  scheduledTime;
-
-    // Demo wallet
-    const wallet = JSON.parse(
-      localStorage.getItem("recycleconnect_wallet") ||
-      '{"balance":0,"points":0}'
-    );
-
-    document.getElementById("wallet-balance").textContent =
-      "₦" + Number(wallet.balance).toLocaleString("en-NG", {
-        minimumFractionDigits: 2
-      });
-
-    document.getElementById("wallet-points").textContent =
-      Number(wallet.points).toLocaleString("en-NG") + " Points";
-
-    // Pickup status
-    let pickup = JSON.parse(
-      localStorage.getItem("recycleconnect_next_pickup") ||
-      '{"status":"Scheduled"}'
-    );
-
-    const pickupStatus = document.getElementById("pickup-status");
-    const pickupNotice = document.getElementById("pickup-notice");
-    const cancelButton = document.getElementById("cancel-pickup");
-
-    function updatePickup() {
-      pickupStatus.textContent = pickup.status;
-
-      if (pickup.status === "Cancelled") {
-        pickupNotice.textContent =
-          "Your next pickup has been cancelled in this demo.";
-        pickupNotice.classList.remove("hidden");
-        cancelButton.disabled = true;
-        cancelButton.textContent = "Pickup Cancelled";
-        cancelButton.classList.add("opacity-50", "cursor-not-allowed");
-      } else {
-        pickupNotice.classList.add("hidden");
-        cancelButton.disabled = false;
-        cancelButton.textContent = "Cancel Pickup";
-        cancelButton.classList.remove("opacity-50", "cursor-not-allowed");
-      }
-
-      localStorage.setItem(
-        "recycleconnect_next_pickup",
-        JSON.stringify(pickup)
-      );
-    }
-
-    cancelButton.addEventListener("click", () => {
-      if (pickup.status !== "Scheduled") return;
-
-      if (confirm("Are you sure you want to cancel your next pickup?")) {
-        pickup.status = "Cancelled";
-        updatePickup();
-      }
-    });
-
-    updatePickup();
-
-    // Pause / Resume recurring pickups
-    let isPaused =
-      localStorage.getItem("recycleconnect_paused") === "true";
-
-    const pauseButton = document.getElementById("pause-toggle");
-    const pauseDescription = document.getElementById("pause-description");
-
-    function updatePauseButton() {
-      pauseButton.textContent =
-        isPaused ? "Resume Pickups" : "Pause Pickups";
-
-      pauseDescription.textContent =
-        isPaused
-          ? "Your recurring pickups are currently paused."
-          : "Your regular pickup schedule is active.";
-
-      pauseButton.classList.toggle("bg-green-50", isPaused);
-      pauseButton.classList.toggle("text-green-700", isPaused);
-    }
-
-    pauseButton.addEventListener("click", () => {
-      isPaused = !isPaused;
-
-      localStorage.setItem(
-        "recycleconnect_paused",
-        String(isPaused)
-      );
-
-      updatePauseButton();
-    });
-
-    updatePauseButton();
-
-    // One-off pickup form
-    const oneoffSection = document.getElementById("oneoff-section");
-    const oneoffForm = document.getElementById("oneoff-form");
-    const photoInput = document.getElementById("oneoff-photo");
-    const photoPreview = document.getElementById("photo-preview");
-
-    document.getElementById("open-oneoff").addEventListener("click", () => {
-      oneoffSection.classList.remove("hidden");
-      oneoffSection.scrollIntoView({ behavior: "smooth" });
-    });
-
-    document.getElementById("close-oneoff").addEventListener("click", () => {
-      oneoffSection.classList.add("hidden");
-    });
-
-    // Minimum date is today
-    const dateInput = document.getElementById("oneoff-date");
-    const today = new Date();
-    const localToday = new Date(
-      today.getTime() - today.getTimezoneOffset() * 60000
-    ).toISOString().split("T")[0];
-
-    dateInput.min = localToday;
-
-    // Preview uploaded photo
-    let selectedPhotoURL = null;
-
-    photoInput.addEventListener("change", () => {
-      if (selectedPhotoURL) {
-        URL.revokeObjectURL(selectedPhotoURL);
-        selectedPhotoURL = null;
-      }
-
-      const file = photoInput.files[0];
-
-      if (!file) {
-        photoPreview.classList.add("hidden");
-        return;
-      }
-
-      if (!file.type.startsWith("image/")) {
-        alert("Please select a valid image.");
-        photoInput.value = "";
-        photoPreview.classList.add("hidden");
-        return;
-      }
-
-      selectedPhotoURL = URL.createObjectURL(file);
-      photoPreview.src = selectedPhotoURL;
-      photoPreview.classList.remove("hidden");
-    });
-
-    // Save demo history
-    let history = JSON.parse(
-      localStorage.getItem("recycleconnect_history") || "[]"
-    );
-
-    function renderHistory() {
-      const historyList = document.getElementById("history-list");
-
-      if (history.length === 0) {
-        historyList.innerHTML = `
-          <div class="rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">
-            No pickup history yet. Your completed collections will appear here.
-          </div>
-        `;
-        return;
-      }
-
-      historyList.innerHTML = history.map(item => `
-        <div class="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
-          <div>
-            <p class="font-semibold text-slate-800">${item.material}</p>
-            <p class="mt-1 text-xs text-slate-500">${item.date}</p>
-          </div>
-          <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
-            ${item.status}
-          </span>
-        </div>
-      `).join("");
-    }
-
-    oneoffForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-
-      if (!photoInput.files[0]) {
-        alert("Please upload a material photo.");
-        return;
-      }
-
-      const request = {
-        material: document.getElementById("oneoff-material").value,
-        date: dateInput.value,
-        status: "Pending",
-        createdAt: new Date().toISOString()
-      };
-
-      history.unshift(request);
-
-      localStorage.setItem(
-        "recycleconnect_history",
-        JSON.stringify(history)
-      );
-
-      renderHistory();
-
-      document.getElementById("oneoff-message").textContent =
-        "Your demo pickup request has been submitted successfully!";
-
-      oneoffForm.reset();
-      photoPreview.classList.add("hidden");
-
-      if (selectedPhotoURL) {
-        URL.revokeObjectURL(selectedPhotoURL);
-        selectedPhotoURL = null;
-      }
-    });
-
-    renderHistory();
-    // Pickup confirmation and feedback
-const pickupConfirmation = document.getElementById("pickup-confirmation");
-const approveButton = document.getElementById("pickup-approve");
-const disputeButton = document.getElementById("pickup-dispute");
-const feedbackInput = document.getElementById("pickup-feedback");
-const submitFeedbackButton = document.getElementById("submit-pickup-feedback");
-const confirmationMessage = document.getElementById("pickup-confirmation-message");
-
-// Load saved confirmation state
-const savedConfirmation = JSON.parse(
-  localStorage.getItem("recycleconnect_confirmation") || "null"
-);
-
-// Show confirmation only when a pickup is awaiting customer feedback
-if (savedConfirmation?.status === "Awaiting Confirmation") {
-  pickupConfirmation.classList.remove("hidden");
-}
-// TEMPORARY: Show confirmation interface for UI testing
-pickupConfirmation.classList.remove("hidden");
-
-approveButton.addEventListener("click", () => {
-  const confirmation = {
-  status: "Completed",
-  feedback: "Customer confirmed successful pickup",
-  pointsAwarded: 50,
-  createdAt: new Date().toISOString()
-};
-
-localStorage.setItem(
-  "recycleconnect_confirmation",
-  JSON.stringify(confirmation)
-);
-
-  const previousConfirmation = JSON.parse(
-    localStorage.getItem("recycleconnect_confirmation") || "null"
-  );
-
-  if (
-    previousConfirmation?.status === "Completed" &&
-    previousConfirmation?.pointsAwarded
-  ) {
-    alert("Rewards have already been issued for this pickup.");
-    return;
-  }
-
-// Award demo reward points
-wallet.points = Number(wallet.points || 0) + 50;
-
-localStorage.setItem(
-  "recycleconnect_wallet",
-  JSON.stringify(wallet)
-);
-
-// Update dashboard points
-document.getElementById("wallet-points").textContent =
-  wallet.points.toLocaleString("en-NG") + " Points";
-
-// Record reward activity
-history.unshift({
-  title: "Pickup Confirmation Reward",
-  points: 50,
-  status: "Completed",
-  createdAt: confirmation.createdAt
-});
-
-localStorage.setItem(
-  "recycleconnect_history",
-  JSON.stringify(history)
-);
-
-renderHistory();
-
-  pickupConfirmation.classList.add("hidden");
-
-  confirmationMessage.textContent =
-    "Thank you! Your pickup has been confirmed successfully.";
-
-  confirmationMessage.classList.add("text-green-700");
-});
-
-disputeButton.addEventListener("click", () => {
-  feedbackInput.classList.remove("hidden");
-  submitFeedbackButton.classList.remove("hidden");
-  feedbackInput.focus();
-});
-
-submitFeedbackButton.addEventListener("click", () => {
-  const feedback = feedbackInput.value.trim();
-
-  if (!feedback) {
-    alert("Please describe the problem before submitting.");
-    return;
-  }
-
-  const confirmation = {
-    status: "Disputed",
-    feedback,
-    createdAt: new Date().toISOString()
-  };
-
-  localStorage.setItem(
-    "recycleconnect_confirmation",
-    JSON.stringify(confirmation)
-  );
-
-  pickupConfirmation.classList.add("hidden");
-
-  confirmationMessage.textContent =
-    "Your report has been recorded. Our team will review it.";
-
-  confirmationMessage.classList.add("text-red-600");
-});
-  </script>
 
   <nav id="bottom-navigation"
      class="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 grid grid-cols-4 px-4 py-2">

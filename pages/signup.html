@@ -205,23 +205,6 @@ for rewards today!
           </div>
         </div>
 
-        <!-- Terms -->
-        <div class="flex items-start gap-3 pt-2">
-          <input
-            type="checkbox"
-            id="terms"
-            required
-            class="mt-1 h-4 w-4 accent-green-600"
-          >
-
-          <label for="terms" class="text-xs leading-5 text-slate-500">
-            I agree to the
-            <a href="#" class="font-semibold text-green-700 hover:underline">Terms and Conditions</a>
-            and
-            <a href="#" class="font-semibold text-green-700 hover:underline">Privacy Policy</a>.
-          </label>
-        </div>
-
         <!-- Submit -->
         <button
           type="submit"
@@ -262,9 +245,6 @@ for rewards today!
 
   
 <script>
-  // Navigate to Login without a role parameter
-  document.getElementById("login-link").href = "./login.html";
-
   // Password show / hide
   document.querySelectorAll(".password-toggle").forEach((button) => {
     button.addEventListener("click", () => {
@@ -310,18 +290,6 @@ for rewards today!
     );
   });
 
-  signupForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-
-    if (password.value !== confirmPassword.value) {
-      confirmPassword.setCustomValidity("Passwords do not match.");
-      confirmPassword.reportValidity();
-      return;
-    }
-
-    signupMessage.textContent =
-      "Account creation is connected. Use the Google button for Google sign-in.";
-  });
 </script>
 
 <script src="../src/js/config/config.js"></script>

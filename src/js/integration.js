@@ -38,6 +38,10 @@
     }
     window.startRecycleConnectGoogleSignIn(message, selectedRole);
   };
+  const collectorDestination = async () => {
+    const status = await api.collectors.profile();
+    return status.kyc_status === "APPROVED" ? "./collector-home-dashboard.html" : "./collector-dashboard.html";
+  };
 
   if (page === "role-selection.html") {
     const adminButton = Array.from(document.querySelectorAll("[data-role]"))
@@ -64,6 +68,9 @@
 
   if (page === "login.html") {
     const role = new URLSearchParams(location.search).get("role") || "";
+    if ($("signup-link") && role) {
+      $("signup-link").href = "./signup.html?role=" + encodeURIComponent(role);
+    }
     const form = $("login-form");
     form?.addEventListener("submit", async (event) => {
       event.preventDefault(); event.stopImmediatePropagation();
@@ -72,7 +79,7 @@
         show(message, "Signing in…");
         const result = await api.auth.login($("identity").value.trim(), $("password").value, role);
         if (result.session.role === "COLLECTOR") {
-          location.href = "./collector-dashboard.html";
+          location.href = await collectorDestination();
           return;
         }
         if (result.session.role === "ADMIN") {
@@ -126,7 +133,7 @@
           role: role.toUpperCase()
         });
         if (result.session.role === "COLLECTOR") {
-          location.href = "./collector-dashboard.html";
+          location.href = await collectorDestination();
           return;
         }
         location.href = "./household-onboarding.html?role=" + result.session.role.toLowerCase();
@@ -138,6 +145,8 @@
   if (page === "household-onboarding.html") {
     const params = new URLSearchParams(location.search);
     const role = (params.get("role") || localStorage.getItem("recycleconnect_role") || "household").toLowerCase();
+    const backLink = document.querySelector('header a[aria-label="Go back"]');
+    if (backLink) backLink.href = "./auth-choice.html?role=" + encodeURIComponent(role);
     const form = $("onboarding-form");
     const message = $("form-message");
     const locationMessage = $("location-message");
@@ -231,6 +240,35 @@
     earliestPickup.setDate(earliestPickup.getDate() + 1);
     const earliestLocal = new Date(earliestPickup.getTime() - earliestPickup.getTimezoneOffset() * 60000);
     if ($("oneoff-date")) $("oneoff-date").min = earliestLocal.toISOString().slice(0, 10);
+    const oneoffSection = $("oneoff-section");
+    const photoInput = $("oneoff-photo");
+    const photoPreview = $("photo-preview");
+    let selectedPhotoUrl = null;
+    $("open-oneoff")?.addEventListener("click", () => {
+      oneoffSection?.classList.remove("hidden");
+      oneoffSection?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    $("close-oneoff")?.addEventListener("click", () => {
+      oneoffSection?.classList.add("hidden");
+      if (photoPreview) photoPreview.classList.add("hidden");
+      if (selectedPhotoUrl) URL.revokeObjectURL(selectedPhotoUrl);
+      selectedPhotoUrl = null;
+      if (photoInput) photoInput.value = "";
+    });
+    photoInput?.addEventListener("change", () => {
+      if (selectedPhotoUrl) URL.revokeObjectURL(selectedPhotoUrl);
+      selectedPhotoUrl = null;
+      const file = photoInput.files?.[0];
+      if (!file) { photoPreview?.classList.add("hidden"); return; }
+      if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+        photoInput.value = "";
+        photoPreview?.classList.add("hidden");
+        show($("oneoff-message"), "Choose a JPEG, PNG, or WebP photo.", true);
+        return;
+      }
+      selectedPhotoUrl = URL.createObjectURL(file);
+      if (photoPreview) { photoPreview.src = selectedPhotoUrl; photoPreview.classList.remove("hidden"); }
+    });
     const statusText = (status) => ({
       SCHEDULED: "Scheduled", EN_ROUTE: "Collector en route", ARRIVED: "Collector arrived",
       COMPLETED: "Completed", DISPUTED: "Disputed", SKIPPED: "Skipped"
@@ -314,10 +352,28 @@
           });
           if (!dashboard.history?.length) history.textContent = "No pickup activity yet.";
         }
+        const updates = $("account-notifications-list");
+        if (updates) {
+          updates.replaceChildren();
+          (dashboard.notifications || []).forEach((item) => {
+            const row = document.createElement("article");
+            row.className = "rounded-xl bg-slate-50 p-3";
+            const message = document.createElement("p");
+            message.className = "text-sm text-slate-700";
+            message.textContent = item.message || "Account update";
+            const date = document.createElement("p");
+            date.className = "mt-1 text-xs text-slate-500";
+            date.textContent = item.created_at ? new Date(item.created_at).toLocaleString("en-NG") : "";
+            row.append(message, date);
+            updates.appendChild(row);
+          });
+          if (!dashboard.notifications?.length) updates.textContent = "No account updates yet.";
+        }
         const pause = $("pause-toggle");
         if (pause) {
           pause.dataset.paused = String(dashboard.is_paused);
           pause.textContent = dashboard.is_paused ? "Resume Pickups" : "Pause Pickups";
+          pause.disabled = false;
           if ($("pause-description")) $("pause-description").textContent = dashboard.is_paused ? "Recurring pickups are paused." : "Your regular pickup schedule is active.";
         }
         const awaiting = (dashboard.history || []).find((item) => item.confirmation_status === "PENDING");
@@ -340,8 +396,13 @@
         }
       } catch (error) {
         show($("pickup-notice"), error.message, true);
+        if ($("pickup-status")) $("pickup-status").textContent = "Unavailable";
+        if ($("pickup-time")) $("pickup-time").textContent = "Unavailable";
+        if ($("pickup-address")) $("pickup-address").textContent = "Unavailable";
         if ($("wallet-balance")) $("wallet-balance").textContent = "Unavailable";
+        if ($("wallet-points")) $("wallet-points").textContent = "Unavailable";
         if ($("history-list")) $("history-list").textContent = error.message;
+        if ($("account-notifications-list")) $("account-notifications-list").textContent = error.message;
         if ($("rate-source-note")) $("rate-source-note").textContent = "Live rates are unavailable. Try refreshing when the service is online.";
         if (initialRateBadge) initialRateBadge.textContent = "OFFLINE";
         if ($("assigned-collector-name")) $("assigned-collector-name").textContent = "Assignment unavailable";
@@ -417,11 +478,99 @@
       avatar.src = url;
     };
 
+    const travelToggle = $("travel-toggle");
+    const travelMessage = $("travel-toggle-message");
+    const passwordEntry = $("change-password");
+    const addressEntry = $("open-address-edit");
+    const editSection = $("edit-profile-form");
+    const passwordSection = $("change-password-form");
+    if (travelToggle) travelToggle.disabled = true;
+    const fillProfileForm = (user = session().user || {}) => {
+      if ($("edit-fullname")) $("edit-fullname").value = user.full_name || session().name || "";
+      if ($("edit-email")) $("edit-email").value = user.email || session().email || "";
+      if ($("edit-phone")) $("edit-phone").value = user.phone || "";
+      const saved = JSON.parse(localStorage.getItem("recycleconnect_profile") || "{}");
+      if ($("edit-street")) $("edit-street").value = saved.street || user.address || "";
+      if ($("edit-city")) $("edit-city").value = saved.city || "";
+      if ($("edit-state")) $("edit-state").value = saved.state || "";
+    };
+    const openEditProfile = () => {
+      fillProfileForm();
+      editSection?.classList.remove("hidden");
+      editSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    $("edit-profile")?.addEventListener("click", openEditProfile);
+    addressEntry?.addEventListener("click", openEditProfile);
+    $("close-edit-profile")?.addEventListener("click", () => editSection?.classList.add("hidden"));
+    passwordEntry?.addEventListener("click", () => {
+      passwordSection?.classList.remove("hidden");
+      passwordSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    $("close-password-form")?.addEventListener("click", () => {
+      passwordSection?.classList.add("hidden");
+      $("password-form")?.reset();
+      show($("password-message"), "");
+    });
+
     api.users.getProfile().then((result) => {
       showAvatar(result.profile_image_url);
+      const user = result.user || {};
+      const current = session();
+      current.user = { ...(current.user || {}), ...user };
+      current.name = user.full_name || current.name;
+      localStorage.setItem("recycleconnect_session", JSON.stringify(current));
+      if ($("profile-name")) $("profile-name").textContent = user.full_name || current.name || "";
+      if ($("profile-email")) $("profile-email").textContent = user.email || current.email || "";
+      fillProfileForm(user);
+      if (travelToggle) {
+        travelToggle.checked = Boolean(user.is_paused);
+        travelToggle.disabled = false;
+      }
+      if (user.has_password === false && passwordEntry) {
+        passwordEntry.hidden = true;
+        passwordSection?.classList.add("hidden");
+        const googleNote = $("password-google-note");
+        if (googleNote) googleNote.hidden = false;
+      }
     }).catch((error) => {
       if (avatarMessage) show(avatarMessage, error.message, true);
+      if (travelMessage) show(travelMessage, "Could not load your pickup preference: " + error.message, true);
     });
+
+    travelToggle?.addEventListener("change", async () => {
+      const requestedPaused = travelToggle.checked;
+      travelToggle.disabled = true;
+      show(travelMessage, "Saving pickup preference…");
+      try {
+        const result = await api.users.pause(requestedPaused);
+        travelToggle.checked = Boolean(result.is_paused);
+        show(travelMessage, result.is_paused ? "Recurring pickups are paused." : "Recurring pickups are active.");
+      } catch (error) {
+        travelToggle.checked = !requestedPaused;
+        show(travelMessage, error.message, true);
+      } finally { travelToggle.disabled = false; }
+    });
+
+    $("password-form")?.addEventListener("submit", async (event) => {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const currentPassword = $("current-password").value;
+      const newPassword = $("new-password").value;
+      if (newPassword !== $("confirm-password").value) {
+        show($("password-message"), "The new passwords do not match.", true); return;
+      }
+      if (newPassword.length < 8 || newPassword.length > 128) {
+        show($("password-message"), "Use a password between 8 and 128 characters.", true); return;
+      }
+      const submit = event.currentTarget.querySelector("button[type=submit]");
+      submit.disabled = true;
+      show($("password-message"), "Updating password…");
+      try {
+        await api.auth.changePassword(currentPassword, newPassword);
+        event.currentTarget.reset();
+        show($("password-message"), "Password updated.");
+      } catch (error) { show($("password-message"), error.message, true); }
+      finally { submit.disabled = false; }
+    }, true);
 
     avatarButton?.addEventListener("click", () => avatarInput?.click());
     avatarInput?.addEventListener("change", async () => {
@@ -523,6 +672,8 @@
     }).catch((error) => {
       const target = $("history-list") || $("rewards-history");
       show(target, error.message, true);
+      if ($("history-points")) $("history-points").textContent = "Unavailable";
+      if ($("rewards-points")) $("rewards-points").textContent = "Unavailable";
       if ($("history-naira")) $("history-naira").textContent = "Unavailable";
       if ($("rewards-naira")) $("rewards-naira").textContent = "Unavailable";
     });
@@ -532,8 +683,27 @@
     const current = session();
     if (!current.authenticated || current.role !== "COLLECTOR") { location.replace("./login.html"); return; }
     if ($("collector-name")) $("collector-name").textContent = current.name || "Collector";
-    if ($("collector-phone")) $("collector-phone").value = current.user?.phone || "";
     const notice = $("collector-notice");
+    const phoneStatus = $("collector-phone-status");
+    const kycFields = $("collector-kyc-fields");
+    api.collectors.profile().then((status) => {
+      if (status.phone_verified) {
+        if (phoneStatus) phoneStatus.textContent = "Phone number is verified for this account.";
+        if (kycFields) kycFields.disabled = false;
+      } else if (phoneStatus) {
+        phoneStatus.textContent = "Phone verification is paused because this backend has no SMS provider configured. KYC submission will be available after phone verification is connected.";
+      }
+      if ($("collector-kyc-status")) {
+        const state = status.kyc_status || "NOT_SUBMITTED";
+        $("collector-kyc-status").textContent = state === "NOT_SUBMITTED"
+          ? (status.phone_verified ? "Submit your details for admin review." : "KYC fields unlock after phone verification.")
+          : `Verification status: ${state}.`;
+      }
+      if (status.kyc_status === "APPROVED" && $("collector-home-link")) $("collector-home-link").hidden = false;
+    }).catch((error) => {
+      if (phoneStatus) phoneStatus.textContent = error.message;
+      if ($("collector-kyc-status")) $("collector-kyc-status").textContent = "Verification status could not be loaded.";
+    });
     const pinList = $("collector-pins");
     const weightPanel = $("weigh-panel");
     let activePickupId = null;
@@ -552,6 +722,13 @@
           const address = document.createElement("p"); address.className = "mt-2 text-sm text-slate-600"; address.textContent = pin.address || "No address";
           const materials = document.createElement("p"); materials.className = "mt-1 text-sm text-slate-600";
           materials.textContent = `Materials: ${(pin.materials || []).join(", ") || "Not specified"}`;
+          const photoUrl = String(pin.load_photo_url || "").trim();
+          let photo = null;
+          if (/^data:image\/(jpeg|png|webp);base64,/i.test(photoUrl) || /^https:\/\//i.test(photoUrl)) {
+            photo = document.createElement("img");
+            photo.src = photoUrl; photo.alt = "Household pickup photo"; photo.loading = "lazy";
+            photo.className = "mt-3 max-h-48 w-full rounded-xl object-contain";
+          }
           const actions = document.createElement("div"); actions.className = "mt-4 flex flex-wrap gap-2";
           const addAction = (label, handler) => {
             const button = document.createElement("button"); button.type = "button";
@@ -570,7 +747,9 @@
             activePickupId = pin.pickup_id;
             if (weightPanel) { weightPanel.classList.remove("hidden"); weightPanel.scrollIntoView({ behavior: "smooth", block: "center" }); }
           });
-          card.append(title, address, materials, actions); pinList.appendChild(card);
+          card.append(title, address, materials);
+          if (photo) card.appendChild(photo);
+          card.appendChild(actions); pinList.appendChild(card);
         });
         if (!result.pins?.length) pinList.textContent = "No pickup requests are available for this date.";
         show(notice, "Pickup list updated.");
@@ -579,16 +758,6 @@
         show(notice, error.message, true);
       }
     };
-
-    $("collector-otp-form")?.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      try {
-        await api.auth.verifyOtp($("collector-phone").value.trim(), $("collector-otp").value.trim());
-        if (current.user) current.user.phone = $("collector-phone").value.trim();
-        localStorage.setItem("recycleconnect_session", JSON.stringify(current));
-        show(notice, "Phone verified. You can now submit your KYC details.");
-      } catch (error) { show(notice, error.message, true); }
-    });
 
     $("collector-kyc-form")?.addEventListener("submit", async (event) => {
       event.preventDefault();

@@ -42,19 +42,20 @@
       <p class="text-sm font-medium text-white/80">Available Reward Points</p>
 
       <h2 id="rewards-points" class="mt-3 text-4xl font-bold text-white">
-        0 Points
+        Loading…
       </h2>
 
       <div class="mt-5 rounded-xl bg-white p-4">
         <p class="text-xs text-slate-600">Equivalent Wallet Value</p>
-        <p id="rewards-naira" class="mt-1 text-2xl font-bold">₦0.00</p>
+        <p id="rewards-naira" class="mt-1 text-2xl font-bold">Loading…</p>
         <p class="mt-1 text-xs text-slate-600">1 Point = ₦1</p>
       </div>
 
-      <button id="open-redeem"
-        class="mt-5 w-full rounded-xl bg-green-600 py-3 font-semibold text-white transition hover:bg-green-700">
-        Redeem My Points
+      <button id="open-redeem" type="button" disabled
+        class="mt-5 w-full rounded-xl bg-slate-300 py-3 font-semibold text-slate-700">
+        Cash-out unavailable
       </button>
+      <p class="mt-2 text-xs text-white/80">Cash-out isn’t available yet. Your points and wallet balance are loaded from your account.</p>
     </section>
 
     <!-- Reward Information -->
@@ -81,9 +82,9 @@
 
         <div class="rounded-2xl border border-slate-200 bg-white p-5">
           <span class="text-3xl">💰</span>
-          <h3 class="mt-3 font-bold">Redeem Points</h3>
+          <h3 class="mt-3 font-bold">Check your wallet</h3>
           <p class="mt-2 text-sm text-slate-500">
-            Convert your accumulated points into wallet balance.
+            Your current points and wallet balance are shown above.
           </p>
         </div>
 
@@ -95,7 +96,7 @@
       <div>
         <h2 class="text-lg font-bold text-slate-900">Rewards Activity</h2>
         <p class="mt-1 text-sm text-slate-500">
-          Track your earned and redeemed points.
+          Track completed pickups and their credited amounts.
         </p>
       </div>
 
@@ -110,8 +111,6 @@
 
   </main>
 
-  <!-- Redemption Modal will be added in the next step -->
-
   <!-- Bottom Navigation -->
   <nav id="bottom-navigation"
     class="fixed bottom-0 left-0 right-0 z-50 grid grid-cols-4 border-t border-slate-200 bg-white px-4 py-2">
@@ -122,61 +121,7 @@
     renderBottomNavigation();
   </script>
 
-  <script>
-  // Load saved wallet
-  const wallet = JSON.parse(
-    localStorage.getItem("recycleconnect_wallet") ||
-    '{"balance":0,"points":0}'
-  );
 
-  wallet.balance = Number(wallet.balance || 0);
-  wallet.points = Number(wallet.points || 0);
-
-  // Display rewards
-  document.getElementById("rewards-points").textContent =
-    wallet.points.toLocaleString("en-NG") + " Points";
-
-  document.getElementById("rewards-naira").textContent =
-    "₦" + wallet.points.toLocaleString("en-NG") + ".00";
-
-  // Load reward history
-  const history = JSON.parse(
-    localStorage.getItem("recycleconnect_history") || "[]"
-  );
-
-  const rewardsHistory = document.getElementById("rewards-history");
-
-  const rewardItems = history.filter(item =>
-    item.points !== undefined
-  );
-
-  if (rewardItems.length === 0) {
-    rewardsHistory.innerHTML = `
-      <div class="rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">
-        No rewards activity yet.
-      </div>
-    `;
-  } else {
-    rewardsHistory.innerHTML = rewardItems.map(item => `
-      <div class="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
-        <div>
-          <p class="font-semibold text-slate-800">
-            ${item.title || "Reward Activity"}
-          </p>
-          <p class="mt-1 text-xs text-slate-500">
-            ${item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ""}
-          </p>
-        </div>
-
-        <span class="text-sm font-bold ${
-          item.points > 0 ? "text-green-700" : "text-red-600"
-        }">
-          ${item.points > 0 ? "+" : ""}${item.points} Points
-        </span>
-      </div>
-    `).join("");
-  }
-</script>
 
 <script src="../src/js/config/config.js"></script>
 <script src="../src/js/api.js"></script>
