@@ -49,17 +49,30 @@
     adminButton?.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopImmediatePropagation();
-      location.href = "../admin/";
+      location.href = "./auth-choice.html?role=ADMIN";
     }, true);
   }
 
   if (page === "auth-choice.html") {
-    const role = new URLSearchParams(location.search).get("role") || "";
+    const role = (new URLSearchParams(location.search).get("role") || "").toUpperCase();
+    const roleLabels = { HOUSEHOLD: "Household", ESTATE: "Estate Manager", COLLECTOR: "Collector", ADMIN: "Admin" };
+    if (!roleLabels[role]) { location.replace("./role-selection.html"); return; }
     const message = $("selected-role");
-    document.querySelectorAll('a[href="./login.html"], a[href="./signup.html"]').forEach((link) => {
-      if (role) link.href += "?role=" + encodeURIComponent(role);
-    });
+    if (message) message.textContent = `Continue as ${roleLabels[role]}`;
+    const loginLink = $("choice-login");
+    const signupLink = $("choice-signup");
+    if (loginLink) {
+      loginLink.href = "./login.html?role=" + encodeURIComponent(role);
+      if (role === "ADMIN") loginLink.textContent = "Admin Sign In";
+    }
+    if (signupLink) {
+      signupLink.href = "./signup.html?role=" + encodeURIComponent(role);
+      signupLink.hidden = role === "ADMIN";
+    }
     const button = $("google-signin");
+    if (button && role === "ADMIN") button.hidden = true;
+    const adminNote = $("admin-signup-note");
+    if (adminNote && role === "ADMIN") adminNote.hidden = false;
     button?.addEventListener("click", (event) => {
       event.preventDefault(); event.stopImmediatePropagation();
       redirectAfterGoogle(message, role);
@@ -68,8 +81,20 @@
 
   if (page === "login.html") {
     const role = new URLSearchParams(location.search).get("role") || "";
+    if (!role) { location.replace("./role-selection.html"); return; }
+    const normalizedRole = role.toUpperCase();
+    const roleLabels = { HOUSEHOLD: "Household", ESTATE: "Estate Manager", COLLECTOR: "Collector", ADMIN: "Admin" };
+    if (!roleLabels[normalizedRole]) { location.replace("./role-selection.html"); return; }
+    if ($("role-label")) $("role-label").textContent = "Signing in as " + roleLabels[normalizedRole];
     if ($("signup-link") && role) {
       $("signup-link").href = "./signup.html?role=" + encodeURIComponent(role);
+      if (normalizedRole === "ADMIN") $("signup-link").closest("p").hidden = true;
+    }
+    if (normalizedRole === "ADMIN") {
+      if ($("google-button")) $("google-button").hidden = true;
+      if ($("google-divider")) $("google-divider").hidden = true;
+      if ($("login-description")) $("login-description").textContent = "Sign in with the admin credentials provided by your project team.";
+      if ($("login-submit")) $("login-submit").textContent = "Admin Sign In";
     }
     const form = $("login-form");
     form?.addEventListener("submit", async (event) => {
@@ -103,11 +128,14 @@
   if (page === "signup.html") {
     const params = new URLSearchParams(location.search);
     const role = params.get("role") || "";
-    if (!role) {
+    const normalizedRole = role.toUpperCase();
+    const roleLabels = { HOUSEHOLD: "Household", ESTATE: "Estate Manager", COLLECTOR: "Collector" };
+    if (normalizedRole === "ADMIN") { location.replace("./auth-choice.html?role=ADMIN"); return; }
+    if (!roleLabels[normalizedRole]) {
       location.replace("./role-selection.html");
       return;
     }
-    if ($("role-label")) $("role-label").textContent = "Account type: " + role;
+    if ($("role-label")) $("role-label").textContent = "Creating a " + roleLabels[normalizedRole] + " account";
     const loginLink = $("login-link");
     if (loginLink) loginLink.href = "./login.html?role=" + encodeURIComponent(role);
     const form = $("signup-form");

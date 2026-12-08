@@ -29,16 +29,20 @@
 
     <section class="mx-auto w-full max-w-md space-y-4 pb-12">
 
+      <a href="./role-selection.html" class="inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white">
+        <span aria-hidden="true">←</span> Change account type
+      </a>
+
       <p id="selected-role" class="mb-5 text-center text-sm font-medium text-white/80">
         Welcome! Choose how to continue.
       </p>
 
-      <a href="./login.html"
+      <a id="choice-login" href="./login.html"
         class="block rounded-xl bg-green-600 px-6 py-4 text-center font-bold text-white shadow-sm transition hover:bg-green-700">
         Login
       </a>
 
-      <a href="./signup.html"
+      <a id="choice-signup" href="./signup.html"
         class="block rounded-xl border border-slate-300 bg-white px-6 py-4 text-center font-bold text-green-800 transition hover:bg-green-50">
         Sign Up
       </a>
@@ -60,6 +64,10 @@
 
   Continue with Google
 </button>
+
+      <p id="admin-signup-note" hidden class="rounded-xl bg-white/10 p-3 text-center text-sm text-white/90">
+        Admin accounts are provided by the project team. Sign in with your admin account.
+      </p>
 
 
     </section>

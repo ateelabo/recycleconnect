@@ -45,11 +45,14 @@
           Welcome Back!
         </h2>
 
-        <p class="mt-2 text-sm text-slate-500">
+        <p id="login-description" class="mt-2 text-sm text-slate-500">
           Sign in with your email and password or continue with Google.
         </p>
 
         <p id="role-label" class="mt-3 text-xs font-semibold text-green-700"></p>
+        <a href="./role-selection.html" class="mt-3 inline-flex text-sm font-semibold text-green-700 hover:underline">
+          ← Change account type
+        </a>
       </div>
 
       <!-- Login form -->
@@ -122,7 +125,7 @@
           </div>
         </div>
 
-        <button
+        <button id="login-submit"
           type="submit"
           class="w-full rounded-xl bg-green-600 py-3.5 font-bold text-white shadow-md transition hover:bg-green-700 active:scale-95"
         >
@@ -134,7 +137,7 @@
       </form>
 
       <!-- Divider -->
-      <div class="my-6 flex items-center gap-3">
+      <div id="google-divider" class="my-6 flex items-center gap-3">
         <div class="h-px flex-1 bg-slate-200"></div>
         <span class="text-xs text-slate-400">OR</span>
         <div class="h-px flex-1 bg-slate-200"></div>
