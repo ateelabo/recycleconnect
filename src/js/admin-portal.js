@@ -67,12 +67,14 @@
     $("admin-logout")?.addEventListener("click", signOut);
     const notice = $("collectors-notice");
     const list = $("pending-collectors");
+    const historyList = $("collector-review-history");
     const loadCollectors = async () => {
-      show(notice, "Loading pending collectors…");
+      show(notice, "Loading collector accounts…");
       try {
         const result = await api.admin.pendingCollectors();
         list.replaceChildren();
         for (const collector of result.pending_collectors || []) {
+          const applicationStatus = collector.kyc_status || "NOT_SUBMITTED";
           const evidenceAvailable = typeof collector.evidence_available === "boolean"
             ? collector.evidence_available
             : Boolean(collector.id_doc_url && collector.live_selfie_url && collector.vehicle_photo_url);
@@ -89,19 +91,31 @@
           contact.textContent = [collector.email, collector.phone, collector.address].filter(Boolean).join(" · ");
           const phoneState = document.createElement("p");
           phoneState.className = "mt-1 text-xs text-slate-500";
-          phoneState.textContent = collector.phone_verified ? "Phone number SMS verified" : "Phone provided at signup · not SMS verified";
+          phoneState.textContent = "Contact number supplied · SMS verification is not required";
+          identity.append(name, contact, phoneState);
+          const status = document.createElement("span");
+          status.className = applicationStatus === "PENDING"
+            ? "rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800"
+            : "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700";
+          status.textContent = applicationStatus === "PENDING" ? "Pending review" : "Verification not submitted";
+          head.append(identity, status);
+          card.appendChild(head);
+          if (applicationStatus !== "PENDING") {
+            const info = document.createElement("p");
+            info.className = "mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600";
+            info.textContent = "This collector account is registered, but its verification application has not been submitted yet. The collector must complete the application before Admin review.";
+            card.appendChild(info);
+            list.appendChild(card);
+            continue;
+          }
+
           const idType = document.createElement("p");
           idType.className = "mt-2 text-sm font-medium text-slate-700";
           idType.textContent = `${collector.id_doc_type || "Identity document"} · NIN ${collector.nin_number || "not supplied"}`;
           const vehiclePlate = document.createElement("p");
           vehiclePlate.className = "mt-1 text-sm text-slate-700";
           vehiclePlate.textContent = `Vehicle plate: ${collector.vehicle_plate_number || "not supplied"}`;
-          identity.append(name, contact, phoneState, idType);
-          identity.appendChild(vehiclePlate);
-          const status = document.createElement("span");
-          status.className = "rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800";
-          status.textContent = "Pending review";
-          head.append(identity, status);
+          identity.append(idType, vehiclePlate);
           const comparison = document.createElement("div");
           comparison.className = "mt-4 grid gap-3 sm:grid-cols-2";
           addImagePanel(comparison, "Submitted ID document", collector.id_doc_url);
@@ -148,14 +162,55 @@
             });
             actions.appendChild(button);
           }
-          card.append(head, comparison, guarantor, actions);
+          card.append(comparison, guarantor, actions);
           list.appendChild(card);
         }
-        if (!result.pending_collectors?.length) show(notice, "No collectors are waiting for review.");
-        else show(notice, `${result.pending_collectors.length} collector application${result.pending_collectors.length === 1 ? "" : "s"} awaiting review.`);
+        const registeredCount = result.pending_collectors?.length || 0;
+        const pendingCount = (result.pending_collectors || []).filter((collector) => collector.kyc_status === "PENDING").length;
+        if (!registeredCount) show(notice, "No collector accounts have signed up yet.");
+        else show(notice, `${registeredCount} collector account${registeredCount === 1 ? "" : "s"} · ${pendingCount} submitted application${pendingCount === 1 ? "" : "s"} awaiting review.`);
       } catch (error) {
         list.replaceChildren();
         show(notice, error.message || "Could not load pending collectors.", true);
+      }
+
+      if (historyList) {
+        try {
+          const result = await api.admin.collectorHistory();
+          historyList.replaceChildren();
+          for (const item of result.history || []) {
+            const card = document.createElement("article");
+            card.className = "rounded-xl border border-slate-200 bg-slate-50 p-4";
+            const title = document.createElement("h3");
+            title.className = "font-semibold text-slate-900";
+            title.textContent = item.full_name || "Collector";
+            const decision = document.createElement("p");
+            decision.className = item.action === "APPROVED"
+              ? "mt-1 text-sm font-semibold text-green-800"
+              : "mt-1 text-sm font-semibold text-red-700";
+            decision.textContent = item.action === "APPROVED"
+              ? `Approved${item.badge_id ? ` · ${item.badge_id}` : ""}`
+              : "Declined";
+            const meta = document.createElement("p");
+            meta.className = "mt-1 text-sm text-slate-600";
+            const reviewedDate = item.reviewed_at ? new Date(item.reviewed_at).toLocaleString() : "Date unavailable";
+            meta.textContent = [item.email, reviewedDate, item.reviewed_by ? `by ${item.reviewed_by}` : "Admin unavailable"].join(" · ");
+            card.append(title, decision, meta);
+            historyList.appendChild(card);
+          }
+          if (!result.history?.length) {
+            const empty = document.createElement("p");
+            empty.className = "text-sm text-slate-500";
+            empty.textContent = "No collector review decisions recorded yet.";
+            historyList.appendChild(empty);
+          }
+        } catch (error) {
+          historyList.replaceChildren();
+          const failure = document.createElement("p");
+          failure.className = "text-sm text-red-700";
+          failure.textContent = error.message || "Review history is unavailable. Apply the verification-history migration and refresh.";
+          historyList.appendChild(failure);
+        }
       }
     };
     $("collectors-refresh")?.addEventListener("click", loadCollectors);

@@ -158,6 +158,7 @@
         method: "PATCH", body: JSON.stringify({ rates })
       }),
       pendingCollectors: () => request("/admin/collectors/pending"),
+      collectorHistory: () => request("/admin/collectors/history"),
       verifyCollector: (id, action) => request("/admin/collectors/" + encodeURIComponent(id) + "/verify", {
         method: "PATCH", body: JSON.stringify({ action })
       }),
