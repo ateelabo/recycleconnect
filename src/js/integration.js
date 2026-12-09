@@ -281,15 +281,21 @@
     const renderDashboard = async () => {
       if (!session().authenticated) { location.replace("./login.html"); return; }
       try {
-        dashboard = await api.pickups.dashboard();
-        const user = session().user || {};
-        const profile = JSON.parse(localStorage.getItem("recycleconnect_profile") || "{}");
-        const name = session().name || user.full_name || "Member";
+        const [liveDashboard, liveProfile] = await Promise.all([
+          api.pickups.dashboard(), api.users.getProfile().catch(() => ({ user: null }))
+        ]);
+        dashboard = liveDashboard;
+        const user = liveProfile.user || {};
+        const name = user.full_name || session().name || "Member";
+        const current = session();
+        current.name = name;
+        current.user = { ...(current.user || {}), ...user };
+        localStorage.setItem("recycleconnect_session", JSON.stringify(current));
         if ($("greeting-name")) $("greeting-name").textContent = name.split(" ")[0];
         if ($("header-name")) $("header-name").textContent = name;
         if ($("header-role")) $("header-role").textContent = user.role === "ESTATE" ? "Estate Account" : "Household Account";
         if ($("avatar")) $("avatar").textContent = name.charAt(0).toUpperCase();
-        if ($("pickup-address")) $("pickup-address").textContent = user.address || profile.address || "Add your pickup address.";
+        if ($("pickup-address")) $("pickup-address").textContent = user.address || "Add your pickup address.";
         if ($("wallet-balance")) $("wallet-balance").textContent = dashboard.wallet_balance_formatted || "₦" + Number(dashboard.wallet_balance || 0).toLocaleString("en-NG");
         if ($("wallet-points")) $("wallet-points").textContent = Number(dashboard.points_balance ?? dashboard.wallet_balance ?? 0).toLocaleString("en-NG") + " Points";
         if ($("pickup-status")) $("pickup-status").textContent = statusText(dashboard.next_pickup?.status);
@@ -814,9 +820,18 @@
         if (value > 0) weights[material] = value;
       });
       try {
+        const photoFile = $("scale-photo-file")?.files?.[0];
+        if (!$("householder-present").checked && !photoFile) {
+          show(notice, "Upload a scale photo when the householder is absent.", true); return;
+        }
+        if (photoFile && photoFile.size > 5 * 1024 * 1024) {
+          show(notice, "The scale photo must be 5 MB or smaller.", true); return;
+        }
+        let scalePhotoPath;
+        if (photoFile) scalePhotoPath = (await api.collectors.uploadScalePhoto(activePickupId, photoFile)).path;
         await api.collectors.weighPickup(activePickupId, {
           householder_present: $("householder-present").checked,
-          scale_photo_url: $("scale-photo-url").value.trim() || undefined,
+          scale_photo_path: scalePhotoPath,
           weights
         });
         show(notice, "Weights saved and the household wallet was credited.");
@@ -834,43 +849,13 @@
     const notice = $("admin-notice");
     const loadAdmin = async () => {
       try {
-        const [overview, rates, disputes] = await Promise.all([
-          api.admin.overview(), api.rates.list(), api.admin.disputes()
+        const [overview, rates] = await Promise.all([
+          api.admin.overview(), api.rates.list()
         ]);
         if ($("today-pickups")) $("today-pickups").textContent = overview.today_pickups ?? "0";
         if ($("today-kg")) $("today-kg").textContent = `${Number(overview.today_kg || 0).toLocaleString("en-NG")} kg`;
         if ($("today-payouts")) $("today-payouts").textContent = overview.today_payouts_formatted || "₦0";
         (rates.rates || []).forEach((rate) => { const input = $("rate-" + rate.material); if (input) input.value = rate.rate_per_kg; });
-        const disputeList = $("admin-disputes");
-        if (disputeList) {
-          disputeList.replaceChildren();
-          (disputes.disputes || []).forEach((dispute) => {
-            const card = document.createElement("article"); card.className = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
-            const title = document.createElement("h3"); title.className = "font-semibold"; title.textContent = `Dispute · ${dispute.admin_resolution || "PENDING"}`;
-            const summary = document.createElement("p"); summary.className = "mt-2 text-sm text-slate-600";
-            summary.textContent = `${dispute.reason || "No reason provided"} · Current payout ₦${Number(dispute.total_payout || 0).toLocaleString("en-NG")}`;
-            const action = document.createElement("select"); action.className = "rounded-lg border border-slate-300 p-2 text-sm";
-            [["APPROVE", "Approve"], ["ADJUST", "Adjust payout"], ["SUSPEND", "Suspend collector"]].forEach(([value, label]) => action.add(new Option(label, value)));
-            const amount = document.createElement("input"); amount.type = "number"; amount.min = "0"; amount.step = "1"; amount.placeholder = "Adjusted payout";
-            amount.className = "w-36 rounded-lg border border-slate-300 p-2 text-sm";
-            amount.classList.add("hidden"); action.addEventListener("change", () => amount.classList.toggle("hidden", action.value !== "ADJUST"));
-            const button = document.createElement("button"); button.type = "button"; button.className = "rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white"; button.textContent = "Resolve";
-            button.disabled = dispute.admin_resolution !== "PENDING";
-            button.addEventListener("click", async () => {
-              try {
-                if (action.value === "ADJUST" && (!amount.value || !Number.isInteger(Number(amount.value)) || Number(amount.value) < 0)) {
-                  show(notice, "Enter a whole-number payout of zero or more.", true);
-                  return;
-                }
-                const adjusted = action.value === "ADJUST" ? Number(amount.value) : undefined;
-                await api.admin.resolveDispute(dispute.id, action.value, adjusted);
-                show(notice, "Dispute resolved."); await loadAdmin();
-              } catch (error) { show(notice, error.message, true); }
-            });
-            card.append(title, summary, action, amount, button); disputeList.appendChild(card);
-          });
-          if (!disputes.disputes?.length) disputeList.textContent = "No disputes have been recorded.";
-        }
         show(notice, "Admin data refreshed.");
       } catch (error) { show(notice, error.message, true); }
     };

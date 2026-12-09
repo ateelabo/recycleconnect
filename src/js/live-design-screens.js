@@ -41,16 +41,25 @@
     const ratesNode = $("collector-rates");
     const metricsNode = $("collector-metrics");
     const greeting = $("collector-greeting");
-    if (greeting) greeting.textContent = `Hi, ${(session.name || "Collector").split(" ")[0]} · Your live pickup queue`;
     const load = async () => {
       if (pinsNode) pinsNode.textContent = "Loading pickup queue…";
       try {
-        const [result, rateResult] = await Promise.all([api.collectors.mapPins(""), api.rates.list()]);
+        const [result, rateResult, summary, profileResult] = await Promise.all([
+          api.collectors.mapPins(""), api.rates.list(), api.collectors.summary(),
+          api.users.getProfile().catch(() => ({ user: null }))
+        ]);
+        const collectorName = profileResult.user?.full_name || session.name || "Collector";
+        if (greeting) greeting.textContent = `Hi, ${collectorName.split(" ")[0]} · Your live pickup queue`;
         const pins = result.pins || [];
         if (metricsNode) {
           metricsNode.replaceChildren();
-          [[pins.length, "Open pickups"], [pins.filter((p) => p.status === "EN_ROUTE").length, "En route"],
-            [pins.filter((p) => p.status === "ARRIVED").length, "On site"]].forEach(([value, label]) => {
+          const metrics = [
+            [pins.length, "Open pickups"],
+            [pins.filter((p) => p.status === "EN_ROUTE").length, "En route"],
+            [summary.completed_pickups || 0, "Completed pickups"],
+            [`${Number(summary.collected_kg || 0).toLocaleString("en-NG")} kg`, "Collected"]
+          ];
+          metrics.forEach(([value, label]) => {
             const card = document.createElement("div"); card.className = "rc-metric";
             const count = document.createElement("strong"); count.textContent = value;
             const text = document.createElement("span"); text.textContent = label;
@@ -84,6 +93,21 @@
           });
           if (!pins.length) pinsNode.appendChild(noticeBox("No pickup requests are available from the backend."));
         }
+      const activityNode = $("collector-recent-activity");
+      if (activityNode) {
+        activityNode.replaceChildren();
+        (summary.recent || []).forEach((pickup) => {
+          const item = document.createElement("div"); item.className = "rc-activity-row";
+          const details = document.createElement("div");
+          const date = document.createElement("strong");
+          date.textContent = new Date(pickup.scheduled_date).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
+          const status = document.createElement("span"); status.textContent = statusLabel(pickup.status);
+          details.append(date, status);
+          const weight = document.createElement("b"); weight.textContent = `${Number(pickup.total_kg || 0).toLocaleString("en-NG")} kg`;
+          item.append(details, weight); activityNode.appendChild(item);
+        });
+        if (!summary.recent?.length) activityNode.appendChild(noticeBox("No completed pickups are recorded for your account yet."));
+      }
         if (ratesNode) {
           ratesNode.replaceChildren();
           (rateResult.rates || []).forEach((rate) => ratesNode.appendChild(infoRow(rate.material, `${money(rate.rate_per_kg)}/kg`)));
@@ -227,14 +251,17 @@
       });
       if (!picker.value) { notice("weigh-notice", "Choose an arrived pickup first.", true); return; }
       if (!Object.keys(weights).length) { notice("weigh-notice", "Enter a weight for at least one material.", true); return; }
-      if (!$("householder-present").checked && !$("scale-photo-url").value.trim()) {
-        notice("weigh-notice", "A scale photo URL is required when the householder is absent.", true); return;
+      const photoFile = $("scale-photo-file")?.files?.[0];
+      if (!$("householder-present").checked && !photoFile) {
+        notice("weigh-notice", "Upload a scale photo when the householder is absent.", true); return;
       }
+      if (photoFile && photoFile.size > 5 * 1024 * 1024) { notice("weigh-notice", "The scale photo must be 5 MB or smaller.", true); return; }
       const submit = form.querySelector("button[type=submit]"); submit.disabled = true;
       try {
+        const scalePhotoPath = photoFile ? (await api.collectors.uploadScalePhoto(picker.value, photoFile)).path : undefined;
         const result = await api.collectors.weighPickup(picker.value, {
           householder_present: $("householder-present").checked,
-          scale_photo_url: $("scale-photo-url").value.trim() || undefined,
+          scale_photo_path: scalePhotoPath,
           weights
         });
         notice("weigh-notice", `Saved to the database · ${Number(result.total_kg).toLocaleString("en-NG")} kg · ${result.total_payout_formatted || money(result.total_payout)} credited. The household can now confirm the pickup.`);

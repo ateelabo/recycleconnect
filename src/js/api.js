@@ -129,6 +129,7 @@
     },
     collectors: {
       profile: () => request("/collectors/profile"),
+      summary: () => request("/collector/summary"),
       submitKyc: (details) => request("/collectors/kyc", {
         method: "POST", body: JSON.stringify(details)
       }),
@@ -142,6 +143,9 @@
       }),
       weighPickup: (id, payload) => request("/collector/pickups/" + encodeURIComponent(id) + "/weigh", {
         method: "POST", body: JSON.stringify(payload)
+      }),
+      uploadScalePhoto: (id, file) => request("/collector/pickups/" + encodeURIComponent(id) + "/scale-photo", {
+        method: "POST", body: file, headers: { "Content-Type": file.type }
       })
     },
     admin: {

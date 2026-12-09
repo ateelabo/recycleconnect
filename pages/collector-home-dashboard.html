@@ -1,20 +1,64 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f8f6">
-  <title>Collector Dashboard | Recycle Connect</title>
-  <link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="../assets/css/design-continuation.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f6">
+  <title>Collector Home | RecycleConnect</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/design-continuation.css">
 </head>
-<body class="rc-page"><main class="rc-phone">
-  <div class="rc-status"><span data-current-time>--:--</span><span class="rc-island" aria-hidden="true"></span><span class="rc-status-right">▮▮▮　◉　▰</span></div>
-  <header class="rc-topbar"><a class="rc-icon-button" href="./collector-dashboard.html" aria-label="Verification and pickup tools">‹</a><h1>Collector Home</h1><a class="rc-icon-button" href="./collector-notification.html" aria-label="Pickup updates">♧</a></header>
-  <p id="collector-greeting" class="rc-subtitle">Loading your collector account…</p>
-  <p id="collector-notice" class="rc-small-note" role="status" aria-live="polite">Loading current pickups and rates…</p>
-  <section id="collector-metrics" class="rc-metrics" aria-label="Live pickup totals"></section>
-  <h2 class="rc-section-title">Current pickup queue</h2>
-  <section id="collector-pickups" aria-live="polite"></section>
-  <section class="rc-card" style="margin-top:12px"><h2>Quick actions</h2><button id="collector-refresh" class="rc-button secondary block" type="button">Refresh live data</button></section>
-  <section class="rc-card" id="rates" style="margin-top:12px"><h2>Material rates</h2><div id="collector-rates" aria-live="polite">Loading live rates…</div></section>
-  <section class="rc-card" id="earnings" style="margin-top:12px"><h2>Earnings</h2><p class="rc-small-note">The collector API does not provide an earnings summary yet.</p></section>
-  <nav class="rc-nav" aria-label="Collector navigation"><a class="active" href="./collector-home-dashboard.html"><span class="rc-nav-icon">⌂</span>Home</a><a href="#collector-pickups"><span class="rc-nav-icon">▣</span>My Job</a><a href="#rates"><span class="rc-nav-icon">▤</span>Rate</a><a href="#earnings"><span class="rc-nav-icon">◉</span>Earnings</a></nav>
-</main><script src="../src/js/config/config.js"></script><script src="../src/js/api.js"></script><script src="../src/js/live-design-screens.js"></script><script src="../src/js/design-continuation.js"></script></body></html>
+<body class="rc-page rc-collector-page">
+  <main class="rc-phone rc-collector-home">
+    <header class="rc-collector-header">
+      <a class="rc-collector-brand" href="../index.html" aria-label="RecycleConnect home">♻️</a>
+      <div class="rc-collector-heading">
+        <p class="rc-eyebrow">COLLECTOR WORKSPACE</p>
+        <h1>Pickup overview</h1>
+        <p id="collector-greeting" class="rc-subtitle">Loading your collector account…</p>
+      </div>
+      <div class="rc-collector-actions">
+        <a class="rc-button secondary" href="./collector-notification.html">Dispatch updates</a>
+        <a class="rc-button secondary" href="./collector-dashboard.html">Verification</a>
+      </div>
+    </header>
+
+    <p id="collector-notice" class="rc-dashboard-notice" role="status" aria-live="polite">Loading current pickups and rates…</p>
+
+    <section id="collector-metrics" class="rc-metrics rc-collector-metrics" aria-label="Live pickup totals"></section>
+
+    <div class="rc-collector-grid">
+      <section class="rc-card rc-queue-card">
+        <div class="rc-card-heading">
+          <div><p class="rc-eyebrow">DISPATCH</p><h2>Current pickup queue</h2></div>
+          <button id="collector-refresh" class="rc-button secondary small" type="button">Refresh</button>
+        </div>
+        <div id="collector-pickups" class="rc-collector-pickups" aria-live="polite">Loading pickup queue…</div>
+      </section>
+
+      <aside class="rc-collector-side">
+        <section class="rc-card" id="rates">
+          <p class="rc-eyebrow">CURRENT PAYOUT RATES</p>
+          <h2>Material rates</h2>
+          <div id="collector-rates" class="rc-rate-list" aria-live="polite">Loading live rates…</div>
+        </section>
+        <section class="rc-card" id="activity">
+          <p class="rc-eyebrow">FROM YOUR ACCOUNT</p>
+          <h2>Recent completed pickups</h2>
+          <div id="collector-recent-activity" class="rc-activity-list" aria-live="polite">Loading pickup history…</div>
+        </section>
+      </aside>
+    </div>
+
+    <nav class="rc-nav rc-collector-nav" aria-label="Collector navigation">
+      <a class="active" href="./collector-home-dashboard.html"><span class="rc-nav-icon">⌂</span>Home</a>
+      <a href="#collector-pickups"><span class="rc-nav-icon">▣</span>My jobs</a>
+      <a href="#rates"><span class="rc-nav-icon">▤</span>Rates</a>
+      <a href="#activity"><span class="rc-nav-icon">◷</span>Activity</a>
+    </nav>
+  </main>
+  <script src="../src/js/config/config.js"></script>
+  <script src="../src/js/api.js"></script>
+  <script src="../src/js/live-design-screens.js"></script>
+</body>
+</html>
