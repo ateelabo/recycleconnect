@@ -23,7 +23,7 @@ Profile settings uploads JPEG, PNG, and WebP images up to 2 MB through the backe
 
 - Email/password signup and login; Google sign-in remains available when configured.
 - Household onboarding, dashboard, pause/resume, one-off pickup, skip, pickup confirmation/dispute, profile, rates, and wallet history.
-- Collector OTP, KYC submission, route status, and weighing workspace.
+- Collector KYC application, admin review, route status, and weighing workspace. There is no OTP step.
 - Admin daily totals, material-rate editor, collector review, and dispute resolution.
 
 `src/js/api.js` is the shared browser client and `src/js/integration.js` connects the pages to the API.
@@ -33,6 +33,5 @@ Profile settings uploads JPEG, PNG, and WebP images up to 2 MB through the backe
 - Set `DATABASE_URL` in the ignored backend `.env`; do not put database credentials in this public frontend or commit them.
 - Set `GOOGLE_CLIENT_ID` in the backend and `googleClientId` here if Google sign-in is needed. Email/password does not need it.
 - Confirm the full schema and material-rate seed exist in Supabase. Only the `users` columns have been confirmed; the rest cannot be checked until database access is configured.
-- OTP is a development-only fixed value (`123456`), not real phone verification.
-- KYC and scale evidence still use URL references; the profile-avatar upload endpoint does not upload those files.
+- Collector KYC files and scale evidence are uploaded to private Supabase Storage buckets by the backend.
 - Password reset is not implemented by the backend.

@@ -39,8 +39,13 @@
     window.startRecycleConnectGoogleSignIn(message, selectedRole);
   };
   const collectorDestination = async () => {
-    const status = await api.collectors.profile();
-    return status.kyc_status === "APPROVED" ? "./collector-home-dashboard.html" : "./collector-dashboard.html";
+    try {
+      const status = await api.collectors.profile();
+      return status.kyc_status === "APPROVED" ? "./collector-home-dashboard.html" : "./collector-dashboard.html";
+    } catch (_) {
+      // Account creation/login succeeded; let the verification screen show the API setup error.
+      return "./collector-dashboard.html";
+    }
   };
 
   if (page === "auth-choice.html") {
@@ -769,22 +774,39 @@
     const notice = $("collector-notice");
     const phoneStatus = $("collector-phone-status");
     const kycFields = $("collector-kyc-fields");
-    api.collectors.profile().then((status) => {
-      if (phoneStatus) phoneStatus.textContent = status.phone_verified
-        ? "Phone number is SMS verified for this account."
-        : "Your signup phone number will be included for Admin review. This app does not verify phone ownership by SMS.";
-      if (kycFields) kycFields.disabled = false;
+    const loadCollectorStatus = async () => {
+      const status = await api.collectors.profile();
+      const cachedProfile = JSON.parse(localStorage.getItem("recycleconnect_profile") || "{}");
+      const hasPhone = typeof status.has_phone === "boolean"
+        ? status.has_phone
+        : Boolean(current.user?.phone || cachedProfile.phone);
+      if (phoneStatus) phoneStatus.textContent = hasPhone
+        ? "Contact number is on your account. SMS verification is not required for collector approval."
+        : "Add a contact number to your Profile before applying. SMS verification is not required.";
+      const profileLink = $("collector-profile-link");
+      if (profileLink) profileLink.hidden = hasPhone;
       if ($("collector-kyc-status")) {
         const state = status.kyc_status || "NOT_SUBMITTED";
-        $("collector-kyc-status").textContent = state === "NOT_SUBMITTED"
-          ? (status.phone_verified ? "Submit your details for admin review." : "Submit your details and phone number for manual Admin review.")
-          : `Verification status: ${state}.`;
+        const messages = {
+          NOT_SUBMITTED: hasPhone
+            ? "Complete this application and submit it. It will then appear in the separate Admin review queue."
+            : "Add your phone number in Profile to unlock the application form.",
+          PENDING: "Application received. An Admin will review it and approve or decline it. Pickup actions stay locked while it is pending.",
+          APPROVED: `Approved${status.badge_id ? ` · badge ${status.badge_id}` : ""}. You can now access collector pickup actions.`,
+          REJECTED: "This application was declined. You can update your details and submit it again for review."
+        };
+        $("collector-kyc-status").textContent = messages[state] || `Verification status: ${state}.`;
+        if (kycFields) kycFields.disabled = !hasPhone || !["NOT_SUBMITTED", "REJECTED"].includes(state);
       }
       if (status.kyc_status === "APPROVED" && $("collector-home-link")) $("collector-home-link").hidden = false;
-    }).catch((error) => {
+      return status;
+    };
+    const refreshCollectorStatus = () => loadCollectorStatus().catch((error) => {
       if (phoneStatus) phoneStatus.textContent = error.message;
       if ($("collector-kyc-status")) $("collector-kyc-status").textContent = "Verification status could not be loaded.";
     });
+    $("collector-refresh-status")?.addEventListener("click", refreshCollectorStatus);
+    refreshCollectorStatus();
     const pinList = $("collector-pins");
     const weightPanel = $("weigh-panel");
     let activePickupId = null;
@@ -876,6 +898,8 @@
         });
         show(notice, "KYC submitted. An administrator must approve it before pickup actions are available.");
         if ($("collector-kyc-status")) $("collector-kyc-status").textContent = "Verification status: PENDING.";
+        if (kycFields) kycFields.disabled = true;
+        await refreshCollectorStatus();
       } catch (error) { show(notice, error.message, true); }
     });
 

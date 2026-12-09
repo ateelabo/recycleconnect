@@ -100,9 +100,6 @@
       }),
       resetPassword: (token, newPassword) => request("/auth/password/reset", {
         method: "POST", body: JSON.stringify({ token, new_password: newPassword })
-      }),
-      verifyOtp: (phone, otp) => request("/auth/otp/verify", {
-        method: "POST", body: JSON.stringify({ phone, otp })
       })
     },
     users: {

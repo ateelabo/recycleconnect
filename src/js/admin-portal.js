@@ -73,6 +73,9 @@
         const result = await api.admin.pendingCollectors();
         list.replaceChildren();
         for (const collector of result.pending_collectors || []) {
+          const evidenceAvailable = typeof collector.evidence_available === "boolean"
+            ? collector.evidence_available
+            : Boolean(collector.id_doc_url && collector.live_selfie_url && collector.vehicle_photo_url);
           const card = document.createElement("article");
           card.className = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
           const head = document.createElement("div");
@@ -104,6 +107,12 @@
           addImagePanel(comparison, "Submitted ID document", collector.id_doc_url);
           addImagePanel(comparison, "Live selfie", collector.live_selfie_url);
           addImagePanel(comparison, "Vehicle photo", collector.vehicle_photo_url);
+          if (!evidenceAvailable) {
+            const evidenceWarning = document.createElement("p");
+            evidenceWarning.className = "mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2";
+            evidenceWarning.textContent = "Private verification files could not all be opened. Check the backend Supabase Storage configuration before approving this application.";
+            comparison.appendChild(evidenceWarning);
+          }
           const guarantor = document.createElement("p");
           guarantor.className = "mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600";
           guarantor.textContent = `Guarantor: ${collector.guarantor_name || "—"} · ${collector.guarantor_relationship || "relationship not supplied"} · ${collector.guarantor_phone || "phone not supplied"}`;
@@ -116,6 +125,10 @@
               ? "rounded-xl bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
               : "rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50";
             button.textContent = action === "APPROVE" ? "Approve collector" : "Reject application";
+            if (action === "APPROVE" && !evidenceAvailable) {
+              button.disabled = true;
+              button.title = "All private verification files must be available before approval.";
+            }
             button.addEventListener("click", async () => {
               const prompt = action === "APPROVE"
                 ? `Approve ${collector.full_name || "this collector"}?`

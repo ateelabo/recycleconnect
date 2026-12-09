@@ -77,7 +77,7 @@ The platform supports role-based registration and onboarding for:
 - Waste Collectors
 - Administrators
 
-Supported sign-in methods include Google Sign-In and phone number verification through One-Time Password (OTP).
+Supported sign-in methods include Google Sign-In and email/password. Collector contact numbers are supplied on the account and are not verified through OTP.
 
 Collector onboarding includes the submission of:
 
