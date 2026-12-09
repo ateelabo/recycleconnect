@@ -4,8 +4,9 @@
   const localApiUrl = isLocalDevelopment
     ? localStorage.getItem("recycleconnect_api_url")
     : "";
-  const API_BASE = (config.apiBaseUrl || window.RECYCLECONNECT_API_URL ||
-    localApiUrl || "https://recycleconnect-api-2gmy.onrender.com").replace(/\/$/, "");
+  const API_BASE = (isLocalDevelopment
+    ? (window.RECYCLECONNECT_API_URL || localApiUrl || config.apiBaseUrl || "http://localhost:3000")
+    : "https://recycleconnect-api-2gmy.onrender.com").replace(/\/$/, "");
   const GOOGLE_CLIENT_ID = config.googleClientId || window.RECYCLECONNECT_GOOGLE_CLIENT_ID || "";
 
   async function request(path, options = {}) {
@@ -84,6 +85,12 @@
         });
         return { ...data, session: saveSession(data) };
       },
+      async adminLogin(identity, password) {
+        const data = await request("/auth/admin/login", {
+          method: "POST", body: JSON.stringify({ identity, password })
+        });
+        return { ...data, session: saveSession(data) };
+      },
       changePassword: (currentPassword, newPassword) => request("/auth/password", {
         method: "PATCH",
         body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
@@ -124,6 +131,10 @@
       profile: () => request("/collectors/profile"),
       submitKyc: (details) => request("/collectors/kyc", {
         method: "POST", body: JSON.stringify(details)
+      }),
+      uploadKycFile: (file, kind) => request("/collectors/kyc/files/" + encodeURIComponent(kind), {
+        method: "POST", body: file,
+        headers: { "Content-Type": file.type }
       }),
       mapPins: (date) => request("/collector/map-pins" + (date ? "?date=" + encodeURIComponent(date) : "")),
       updatePickupStatus: (id, status) => request("/collector/pickups/" + encodeURIComponent(id) + "/status", {

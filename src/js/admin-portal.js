@@ -32,7 +32,15 @@
     heading.textContent = title;
     section.appendChild(heading);
     const url = safeImageUrl(value);
-    if (url) {
+    if (url && /\.pdf(?:[?#]|$)/i.test(url)) {
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "mt-2 flex h-56 items-center justify-center rounded-lg bg-slate-100 px-4 text-center text-sm font-semibold text-green-800 underline";
+      link.textContent = "Open private PDF (link expires shortly)";
+      section.appendChild(link);
+    } else if (url) {
       const link = document.createElement("a");
       link.href = url;
       link.target = "_blank";
@@ -79,7 +87,11 @@
           const idType = document.createElement("p");
           idType.className = "mt-2 text-sm font-medium text-slate-700";
           idType.textContent = `${collector.id_doc_type || "Identity document"} · NIN ${collector.nin_number || "not supplied"}`;
+          const vehiclePlate = document.createElement("p");
+          vehiclePlate.className = "mt-1 text-sm text-slate-700";
+          vehiclePlate.textContent = `Vehicle plate: ${collector.vehicle_plate_number || "not supplied"}`;
           identity.append(name, contact, idType);
+          identity.appendChild(vehiclePlate);
           const status = document.createElement("span");
           status.className = "rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800";
           status.textContent = "Pending review";
@@ -88,6 +100,7 @@
           comparison.className = "mt-4 grid gap-3 sm:grid-cols-2";
           addImagePanel(comparison, "Submitted ID document", collector.id_doc_url);
           addImagePanel(comparison, "Live selfie", collector.live_selfie_url);
+          addImagePanel(comparison, "Vehicle photo", collector.vehicle_photo_url);
           const guarantor = document.createElement("p");
           guarantor.className = "mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600";
           guarantor.textContent = `Guarantor: ${collector.guarantor_name || "—"} · ${collector.guarantor_relationship || "relationship not supplied"} · ${collector.guarantor_phone || "phone not supplied"}`;

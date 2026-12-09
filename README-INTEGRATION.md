@@ -4,7 +4,7 @@ The frontend and Express backend remain in separate repositories. Their API agre
 
 ## Local setup
 
-The frontend defaults to the deployed Render API at `https://recycleconnect-api-2gmy.onrender.com`. For local development, set `src/js/config/config.js` to `http://localhost:3000`, or override it with `window.RECYCLECONNECT_API_URL`. The browser's `recycleconnect_api_url` local-storage override is honored only on localhost and 127.0.0.1.
+The hosted frontend always uses the Render API at `https://recycleconnect-api-2gmy.onrender.com`; hosted pages ignore localhost overrides. For local development, the client uses `http://localhost:3000` by default. You can change the local API with `window.RECYCLECONNECT_API_URL` or the `recycleconnect_api_url` local-storage setting on localhost and 127.0.0.1.
 
 ```js
 window.RECYCLECONNECT_CONFIG = {

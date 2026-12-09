@@ -43,7 +43,7 @@
       const button = form.querySelector("button[type=submit]");
       button.disabled = true;
       try {
-        const result = await api.auth.login(
+        const result = await api.auth.adminLogin(
           document.getElementById("admin-identity").value.trim(),
           document.getElementById("admin-password").value
         );

@@ -43,19 +43,10 @@
     return status.kyc_status === "APPROVED" ? "./collector-home-dashboard.html" : "./collector-dashboard.html";
   };
 
-  if (page === "role-selection.html") {
-    const adminButton = Array.from(document.querySelectorAll("[data-role]"))
-      .find((button) => button.dataset.role.toLowerCase() === "admin");
-    adminButton?.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      location.href = "./auth-choice.html?role=ADMIN";
-    }, true);
-  }
-
   if (page === "auth-choice.html") {
     const role = (new URLSearchParams(location.search).get("role") || "").toUpperCase();
-    const roleLabels = { HOUSEHOLD: "Household", ESTATE: "Estate Manager", COLLECTOR: "Collector", ADMIN: "Admin" };
+    if (role === "ADMIN") { location.replace("../admin/"); return; }
+    const roleLabels = { HOUSEHOLD: "Household", ESTATE: "Estate Manager", COLLECTOR: "Collector" };
     if (!roleLabels[role]) { location.replace("./role-selection.html"); return; }
     const message = $("selected-role");
     if (message) message.textContent = `Continue as ${roleLabels[role]}`;
@@ -63,16 +54,11 @@
     const signupLink = $("choice-signup");
     if (loginLink) {
       loginLink.href = "./login.html?role=" + encodeURIComponent(role);
-      if (role === "ADMIN") loginLink.textContent = "Admin Sign In";
     }
     if (signupLink) {
       signupLink.href = "./signup.html?role=" + encodeURIComponent(role);
-      signupLink.hidden = role === "ADMIN";
     }
     const button = $("google-signin");
-    if (button && role === "ADMIN") button.hidden = true;
-    const adminNote = $("admin-signup-note");
-    if (adminNote && role === "ADMIN") adminNote.hidden = false;
     button?.addEventListener("click", (event) => {
       event.preventDefault(); event.stopImmediatePropagation();
       redirectAfterGoogle(message, role);
@@ -83,18 +69,12 @@
     const role = new URLSearchParams(location.search).get("role") || "";
     if (!role) { location.replace("./role-selection.html"); return; }
     const normalizedRole = role.toUpperCase();
-    const roleLabels = { HOUSEHOLD: "Household", ESTATE: "Estate Manager", COLLECTOR: "Collector", ADMIN: "Admin" };
+    if (role.toUpperCase() === "ADMIN") { location.replace("../admin/"); return; }
+    const roleLabels = { HOUSEHOLD: "Household", ESTATE: "Estate Manager", COLLECTOR: "Collector" };
     if (!roleLabels[normalizedRole]) { location.replace("./role-selection.html"); return; }
     if ($("role-label")) $("role-label").textContent = "Signing in as " + roleLabels[normalizedRole];
     if ($("signup-link") && role) {
       $("signup-link").href = "./signup.html?role=" + encodeURIComponent(role);
-      if (normalizedRole === "ADMIN") $("signup-link").closest("p").hidden = true;
-    }
-    if (normalizedRole === "ADMIN") {
-      if ($("google-button")) $("google-button").hidden = true;
-      if ($("google-divider")) $("google-divider").hidden = true;
-      if ($("login-description")) $("login-description").textContent = "Sign in with the admin credentials provided by your project team.";
-      if ($("login-submit")) $("login-submit").textContent = "Admin Sign In";
     }
     const form = $("login-form");
     form?.addEventListener("submit", async (event) => {
@@ -105,10 +85,6 @@
         const result = await api.auth.login($("identity").value.trim(), $("password").value, role);
         if (result.session.role === "COLLECTOR") {
           location.href = await collectorDestination();
-          return;
-        }
-        if (result.session.role === "ADMIN") {
-          location.href = "./admin-dashboard.html";
           return;
         }
         if (!["HOUSEHOLD", "ESTATE"].includes(result.session.role)) throw new Error("This account role is not supported by the frontend.");
@@ -130,7 +106,7 @@
     const role = params.get("role") || "";
     const normalizedRole = role.toUpperCase();
     const roleLabels = { HOUSEHOLD: "Household", ESTATE: "Estate Manager", COLLECTOR: "Collector" };
-    if (normalizedRole === "ADMIN") { location.replace("./auth-choice.html?role=ADMIN"); return; }
+    if (normalizedRole === "ADMIN") { location.replace("../admin/"); return; }
     if (!roleLabels[normalizedRole]) {
       location.replace("./role-selection.html");
       return;
@@ -789,15 +765,40 @@
 
     $("collector-kyc-form")?.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const fields = ["nin-number", "id-doc-type", "id-doc-url", "live-selfie-url", "guarantor-name", "guarantor-phone", "guarantor-relationship"];
-      const values = fields.map((id) => $(id)?.value.trim() || "");
+      const idFile = $("id-doc-file")?.files?.[0];
+      const selfieFile = $("live-selfie-file")?.files?.[0];
+      const vehicleFile = $("vehicle-photo-file")?.files?.[0];
+      const uploads = [[idFile, "ID document"], [selfieFile, "Selfie"], [vehicleFile, "Vehicle photo"]];
+      const maxFileBytes = 5 * 1024 * 1024;
+      for (const [file, label] of uploads) {
+        if (!file) { show(notice, `Choose a file for ${label.toLowerCase()}.`, true); return; }
+        if (file.size > maxFileBytes) { show(notice, `${label} must be 5 MB or smaller.`, true); return; }
+      }
+      const details = {
+        nin_number: $("nin-number")?.value.trim() || "",
+        id_doc_type: $("id-doc-type")?.value || "",
+        vehicle_plate_number: $("vehicle-plate-number")?.value.trim() || "",
+        guarantor_name: $("guarantor-name")?.value.trim() || "",
+        guarantor_phone: $("guarantor-phone")?.value.trim() || "",
+        guarantor_relationship: $("guarantor-relationship")?.value.trim() || ""
+      };
+      if (Object.values(details).some((value) => !value)) { show(notice, "Complete all required fields before uploading files.", true); return; }
+      if (details.vehicle_plate_number.length < 2 || details.vehicle_plate_number.length > 20) {
+        show(notice, "Enter a vehicle plate number between 2 and 20 characters.", true); return;
+      }
       try {
-        show(notice, "Submitting verification details…");
+        show(notice, "Uploading private verification files…");
+        const id = await api.collectors.uploadKycFile(idFile, "id-document");
+        const selfie = await api.collectors.uploadKycFile(selfieFile, "selfie");
+        const vehicle = await api.collectors.uploadKycFile(vehicleFile, "vehicle");
         await api.collectors.submitKyc({
-          nin_number: values[0], id_doc_type: values[1], id_doc_url: values[2], live_selfie_url: values[3],
-          guarantor_name: values[4], guarantor_phone: values[5], guarantor_relationship: values[6]
+          ...details,
+          id_doc_path: id.path,
+          live_selfie_path: selfie.path,
+          vehicle_photo_path: vehicle.path
         });
         show(notice, "KYC submitted. An administrator must approve it before pickup actions are available.");
+        if ($("collector-kyc-status")) $("collector-kyc-status").textContent = "Verification status: PENDING.";
       } catch (error) { show(notice, error.message, true); }
     });
 
@@ -828,41 +829,18 @@
 
   if (page === "admin-dashboard.html") {
     const current = session();
-    if (!current.authenticated || current.role !== "ADMIN") { location.replace("./login.html"); return; }
+    if (!current.authenticated || current.role !== "ADMIN") { location.replace("../admin/"); return; }
     if ($("admin-name")) $("admin-name").textContent = current.name || "Administrator";
     const notice = $("admin-notice");
     const loadAdmin = async () => {
       try {
-        const [overview, rates, pending, disputes] = await Promise.all([
-          api.admin.overview(), api.rates.list(), api.admin.pendingCollectors(), api.admin.disputes()
+        const [overview, rates, disputes] = await Promise.all([
+          api.admin.overview(), api.rates.list(), api.admin.disputes()
         ]);
         if ($("today-pickups")) $("today-pickups").textContent = overview.today_pickups ?? "0";
         if ($("today-kg")) $("today-kg").textContent = `${Number(overview.today_kg || 0).toLocaleString("en-NG")} kg`;
         if ($("today-payouts")) $("today-payouts").textContent = overview.today_payouts_formatted || "₦0";
         (rates.rates || []).forEach((rate) => { const input = $("rate-" + rate.material); if (input) input.value = rate.rate_per_kg; });
-        const collectorList = $("pending-collectors");
-        if (collectorList) {
-          collectorList.replaceChildren();
-          (pending.pending_collectors || []).forEach((collector) => {
-            const card = document.createElement("article"); card.className = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
-            const title = document.createElement("h3"); title.className = "font-semibold"; title.textContent = collector.full_name || "Collector";
-            const details = document.createElement("p"); details.className = "mt-2 text-sm text-slate-600";
-            details.textContent = `${collector.email || ""} · ${collector.phone || ""} · ID: ${collector.id_doc_type || ""}`;
-            const actions = document.createElement("div"); actions.className = "mt-3 flex gap-2";
-            ["APPROVE", "REJECT"].forEach((action) => {
-              const button = document.createElement("button"); button.type = "button";
-              button.className = action === "APPROVE" ? "rounded-xl bg-green-700 px-4 py-2 text-sm font-semibold text-white" : "rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700";
-              button.textContent = action === "APPROVE" ? "Approve" : "Reject";
-              button.addEventListener("click", async () => {
-                try { await api.admin.verifyCollector(collector.id, action); await loadAdmin(); }
-                catch (error) { show(notice, error.message, true); }
-              });
-              actions.appendChild(button);
-            });
-            card.append(title, details, actions); collectorList.appendChild(card);
-          });
-          if (!pending.pending_collectors?.length) collectorList.textContent = "No collectors are waiting for review.";
-        }
         const disputeList = $("admin-disputes");
         if (disputeList) {
           disputeList.replaceChildren();
@@ -905,7 +883,7 @@
       catch (error) { show(notice, error.message, true); }
     });
     $("admin-refresh")?.addEventListener("click", loadAdmin);
-    $("admin-logout")?.addEventListener("click", () => { api.signOut(); location.href = "./auth-choice.html"; });
+    $("admin-logout")?.addEventListener("click", () => { api.signOut(); location.replace("../admin/"); });
     loadAdmin();
   }
 })();

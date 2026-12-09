@@ -7,7 +7,6 @@
   function nextPage(session, isNewUser) {
     const role = session.role;
     if (role === "COLLECTOR") return { href: "./collector-dashboard.html" };
-    if (role === "ADMIN") return { href: "./admin-dashboard.html" };
     if (isNewUser) {
       return { href: "./household-onboarding.html?role=" + role.toLowerCase() };
     }
