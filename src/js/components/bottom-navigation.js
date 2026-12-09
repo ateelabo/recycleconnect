@@ -1,7 +1,17 @@
 
 const currentPage = window.location.pathname.split("/").pop();
 
-const navigationItems = [
+const session = (() => {
+  try { return JSON.parse(localStorage.getItem("recycleconnect_session") || "{}"); }
+  catch { return {}; }
+})();
+const isCollector = session.role === "COLLECTOR";
+const navigationItems = isCollector ? [
+  { label: "Home", file: "collector-home-dashboard.html", icon: "home" },
+  { label: "Verification", file: "collector-dashboard.html", icon: "history" },
+  { label: "Pickup history", file: "collector-history.html", icon: "gift" },
+  { label: "Profile", file: "profile-settings.html", icon: "user" }
+] : [
   {
     label: "Home",
     file: "household-dashboard.html",

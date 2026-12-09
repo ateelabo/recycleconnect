@@ -121,6 +121,9 @@
       }
     };
     $("collector-refresh")?.addEventListener("click", load);
+    $("collector-home-logout")?.addEventListener("click", () => {
+      if (confirm("Are you sure you want to log out?")) { api.signOut(); location.href = "./auth-choice.html"; }
+    });
     load();
   }
 
@@ -268,5 +271,46 @@
         form.hidden = true;
       } catch (error) { notice("weigh-notice", error.message || "Could not save weights.", true); submit.disabled = false; }
     });
+  }
+
+  if (page === "collector-history.html") {
+    if (!session.authenticated || session.role !== "COLLECTOR") { location.replace("./role-selection.html"); return; }
+    let currentPage = 1;
+    const list = $("collector-history-list");
+    const loadHistory = async (requestedPage = 1) => {
+      currentPage = requestedPage;
+      list.textContent = "Loading pickup records…";
+      try {
+        const data = await api.collectors.history(currentPage);
+        list.replaceChildren();
+        (data.history || []).forEach((pickup) => {
+          const row = document.createElement("div"); row.className = "rc-activity-row";
+          const detail = document.createElement("div");
+          const date = document.createElement("strong");
+          date.textContent = new Date(pickup.scheduled_date).toLocaleString("en-NG", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+          const status = document.createElement("span");
+          status.textContent = `${statusLabel(pickup.status)} · ${(pickup.materials || []).join(", ") || "Materials not listed"}`;
+          detail.append(date, status);
+          const totals = document.createElement("div");
+          const weight = document.createElement("b"); weight.textContent = `${Number(pickup.total_kg || 0).toLocaleString("en-NG")} kg`;
+          const payout = document.createElement("span"); payout.className = "block text-right text-xs text-slate-500"; payout.textContent = money(pickup.total_payout);
+          totals.append(weight, payout); row.append(detail, totals); list.appendChild(row);
+        });
+        if (!data.total) list.appendChild(noticeBox("No pickups have been recorded for this collector account yet."));
+        $("collector-history-page").textContent = `Page ${data.page} · ${data.total} pickups`;
+        $("collector-history-prev").disabled = data.page <= 1;
+        $("collector-history-next").disabled = data.page * data.page_size >= data.total;
+        notice("collector-history-notice", "Pickup history loaded from your account.");
+      } catch (error) {
+        list.replaceChildren(noticeBox(error.message || "Could not load pickup history."));
+        notice("collector-history-notice", error.message || "Could not load pickup history.", true);
+      }
+    };
+    $("collector-history-prev")?.addEventListener("click", () => loadHistory(currentPage - 1));
+    $("collector-history-next")?.addEventListener("click", () => loadHistory(currentPage + 1));
+    $("collector-history-logout")?.addEventListener("click", () => {
+      if (confirm("Are you sure you want to log out?")) { api.signOut(); location.href = "./auth-choice.html"; }
+    });
+    loadHistory();
   }
 })();

@@ -61,7 +61,7 @@
     request,
     session: () => JSON.parse(localStorage.getItem("recycleconnect_session") || "{}"),
     signOut() {
-      ["recycleconnect_token", "recycleconnect_session", "recycleconnect_user", "recycleconnect_role"]
+      ["recycleconnect_token", "recycleconnect_session", "recycleconnect_user", "recycleconnect_role", "recycleconnect_profile"]
         .forEach((key) => localStorage.removeItem(key));
     },
     async signInWithGoogle(idToken, role) {
@@ -95,6 +95,12 @@
         method: "PATCH",
         body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
       }),
+      requestPasswordReset: (email) => request("/auth/password/reset-request", {
+        method: "POST", body: JSON.stringify({ email })
+      }),
+      resetPassword: (token, newPassword) => request("/auth/password/reset", {
+        method: "POST", body: JSON.stringify({ token, new_password: newPassword })
+      }),
       verifyOtp: (phone, otp) => request("/auth/otp/verify", {
         method: "POST", body: JSON.stringify({ phone, otp })
       })
@@ -118,6 +124,7 @@
     rates: { list: () => request("/rates") },
     pickups: {
       dashboard: () => request("/pickups/dashboard"),
+      history: (page = 1) => request("/pickups/history?page=" + encodeURIComponent(page)),
       oneOff: (materials, scheduledDate, photoUrl) => request("/pickups/one-off", {
         method: "POST",
         body: JSON.stringify({ materials, scheduled_date: scheduledDate, load_photo_url: photoUrl })
@@ -130,6 +137,7 @@
     collectors: {
       profile: () => request("/collectors/profile"),
       summary: () => request("/collector/summary"),
+      history: (page = 1) => request("/collector/history?page=" + encodeURIComponent(page)),
       submitKyc: (details) => request("/collectors/kyc", {
         method: "POST", body: JSON.stringify(details)
       }),
@@ -158,6 +166,7 @@
       }),
       overview: () => request("/admin/overview"),
       disputes: () => request("/admin/disputes"),
+      pickupHistory: (page = 1) => request("/admin/pickups/history?page=" + encodeURIComponent(page)),
       resolveDispute: (id, action, adjustedPayout) => request("/admin/disputes/" + encodeURIComponent(id) + "/resolve", {
         method: "PATCH",
         body: JSON.stringify({ action, ...(adjustedPayout === undefined ? {} : { adjusted_payout: adjustedPayout }) })

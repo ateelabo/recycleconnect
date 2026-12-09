@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f6">
+  <title>Pickup History | RecycleConnect</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/design-continuation.css">
+</head>
+<body class="rc-page rc-collector-page">
+  <main class="rc-phone rc-collector-home">
+    <header class="rc-collector-header">
+      <a class="rc-collector-brand" href="../index.html" aria-label="RecycleConnect home">♻️</a>
+      <div class="rc-collector-heading">
+        <p class="rc-eyebrow">COLLECTOR WORKSPACE</p>
+        <h1>Pickup history</h1>
+        <p class="rc-subtitle">Your recorded pickup activity</p>
+      </div>
+      <div class="rc-collector-actions">
+        <a class="rc-button secondary" href="./profile-settings.html">Profile</a>
+        <button id="collector-history-logout" class="rc-button secondary" type="button">Log out</button>
+      </div>
+    </header>
+    <p id="collector-history-notice" class="rc-dashboard-notice" role="status" aria-live="polite">Loading your pickup history…</p>
+    <section class="rc-card" aria-label="Pickup history">
+      <div id="collector-history-list" class="rc-activity-list"></div>
+      <div class="mt-4 flex items-center justify-between gap-3">
+        <button id="collector-history-prev" class="rc-button secondary small" type="button" disabled>Previous</button>
+        <span id="collector-history-page" class="rc-small-note" aria-live="polite"></span>
+        <button id="collector-history-next" class="rc-button secondary small" type="button" disabled>Next</button>
+      </div>
+    </section>
+    <nav class="rc-nav rc-collector-nav" aria-label="Collector navigation">
+      <a href="./collector-home-dashboard.html"><span class="rc-nav-icon">⌂</span>Home</a>
+      <a href="./collector-dashboard.html"><span class="rc-nav-icon">▣</span>Verification</a>
+      <a class="active" href="./collector-history.html"><span class="rc-nav-icon">◷</span>History</a>
+      <a href="./profile-settings.html"><span class="rc-nav-icon">♟</span>Profile</a>
+    </nav>
+  </main>
+  <script src="../src/js/config/config.js"></script>
+  <script src="../src/js/api.js"></script>
+  <script src="../src/js/live-design-screens.js"></script>
+</body>
+</html>

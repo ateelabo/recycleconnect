@@ -14,7 +14,7 @@
 
     <!-- Header -->
     <header class="relative mb-5 flex items-center justify-center">
-      <a href="./household-dashboard.html"
+      <a id="profile-back-link" href="./household-dashboard.html"
          aria-label="Go back"
          class="absolute left-0 flex h-9 w-9 items-center justify-center rounded-full text-green-700 hover:bg-green-50">
         <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -41,6 +41,7 @@
         <h2 id="profile-name" class="truncate text-lg font-bold text-slate-900">
           Loading account…
         </h2>
+        <p id="profile-role" class="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-green-700"></p>
         <p id="profile-email" class="truncate text-xs text-slate-500">
           Loading email…
         </p>
@@ -185,7 +186,7 @@
 </section>
 
     <!-- Account Management -->
-    <section class="mb-5">
+    <section id="service-preferences" class="mb-5">
       <h2 class="mb-2 text-sm font-semibold text-slate-800">
         Account Management
       </h2>
@@ -229,7 +230,7 @@
         </button>
 
       </div>
-      <p id="password-google-note" hidden class="mt-2 text-xs text-slate-500">This account uses Google sign-in. Manage its password through Google.</p>
+      <p id="password-google-note" hidden class="mt-2 text-xs text-slate-500">This account uses Google sign-in. Use “Forgot password?” on the sign-in page to set a RecycleConnect password.</p>
     </section>
 
     <!-- Service Preferences -->

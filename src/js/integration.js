@@ -73,6 +73,7 @@
     const roleLabels = { HOUSEHOLD: "Household", ESTATE: "Estate Manager", COLLECTOR: "Collector" };
     if (!roleLabels[normalizedRole]) { location.replace("./role-selection.html"); return; }
     if ($("role-label")) $("role-label").textContent = "Signing in as " + roleLabels[normalizedRole];
+    if ($("forgot-password-link")) $("forgot-password-link").href = "./reset-password.html";
     if ($("signup-link") && role) {
       $("signup-link").href = "./signup.html?role=" + encodeURIComponent(role);
     }
@@ -99,6 +100,51 @@
       event.preventDefault(); event.stopImmediatePropagation();
       redirectAfterGoogle($("login-message"), role);
     }, true);
+  }
+
+  if (page === "reset-password.html") {
+    const token = new URLSearchParams(location.search).get("token") || "";
+    const requestForm = $("password-reset-request-form");
+    const resetForm = $("password-reset-form");
+    const message = $("password-reset-message");
+    if (token) {
+      requestForm?.classList.add("hidden");
+      resetForm?.classList.remove("hidden");
+    }
+    requestForm?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = event.currentTarget.querySelector("button[type=submit]");
+      submit.disabled = true;
+      show(message, "Sending reset link…");
+      try {
+        const result = await api.auth.requestPasswordReset($("reset-email").value.trim());
+        show(message, result.message || "If an eligible account exists, a reset link will be sent.");
+        event.currentTarget.reset();
+      } catch (error) { show(message, error.message, true); }
+      finally { submit.disabled = false; }
+    });
+    resetForm?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const password = $("reset-new-password").value;
+      if (password !== $("reset-confirm-password").value) {
+        show(message, "The new passwords do not match.", true); return;
+      }
+      if (password.length < 8 || password.length > 128) {
+        show(message, "Use a password between 8 and 128 characters.", true); return;
+      }
+      const submit = event.currentTarget.querySelector("button[type=submit]");
+      submit.disabled = true;
+      show(message, "Saving your new password…");
+      try {
+        await api.auth.resetPassword(token, password);
+        event.currentTarget.reset();
+        event.currentTarget.classList.add("hidden");
+        show(message, "Your password was reset. You can now sign in.");
+        const link = $("password-reset-login");
+        if (link) link.classList.remove("hidden");
+      } catch (error) { show(message, error.message, true); }
+      finally { submit.disabled = false; }
+    });
   }
 
   if (page === "signup.html") {
@@ -465,6 +511,15 @@
   }
 
   if (page === "profile-settings.html") {
+    const currentRole = session().role;
+    if (!["HOUSEHOLD", "ESTATE", "COLLECTOR"].includes(currentRole)) {
+      location.replace(currentRole === "ADMIN" ? "../admin/" : "./role-selection.html");
+      return;
+    }
+    const roleLabels = { HOUSEHOLD: "Household", ESTATE: "Estate Manager", COLLECTOR: "Collector" };
+    if ($("profile-back-link")) $("profile-back-link").href = currentRole === "COLLECTOR" ? "./collector-home-dashboard.html" : "./household-dashboard.html";
+    if ($("profile-role")) $("profile-role").textContent = roleLabels[currentRole];
+    if (currentRole === "COLLECTOR") $("service-preferences")?.classList.add("hidden");
     const avatar = $("profile-avatar");
     const avatarPlaceholder = $("profile-avatar-placeholder");
     const avatarInput = $("profile-avatar-file");
@@ -655,22 +710,40 @@
     if ($("rewards-history")) $("rewards-history").textContent = "Loading pickup activity…";
     const redeemButton = page === "balance-history.html" ? $("redeem-button") : $("open-redeem");
     if (redeemButton) redeemButton.disabled = true;
+    if (page === "balance-history.html") {
+      let historyPage = 1;
+      const loadHouseholdHistory = async (requestedPage = 1) => {
+        historyPage = requestedPage;
+        const list = $("history-list");
+        list.textContent = "Loading pickup activity…";
+        try {
+          const result = await api.pickups.history(historyPage);
+          list.replaceChildren();
+          (result.history || []).forEach((item) => {
+            const row = document.createElement("article"); row.className = "rounded-xl border border-slate-200 bg-white p-4";
+            const status = { SCHEDULED: "Scheduled", EN_ROUTE: "En route", ARRIVED: "Arrived", COMPLETED: "Completed", DISPUTED: "Disputed", SKIPPED: "Skipped" }[item.status] || item.status;
+            const details = document.createElement("p"); details.className = "text-sm font-semibold";
+            details.textContent = `${status} pickup · ${new Date(item.scheduled_date).toLocaleDateString("en-NG")}`;
+            const info = document.createElement("p"); info.className = "mt-1 text-xs text-slate-500";
+            info.textContent = `${(item.materials || []).join(", ") || "Materials not listed"}${item.total_kg ? ` · ${Number(item.total_kg).toLocaleString("en-NG")} kg` : ""}${item.total_payout ? ` · ₦${Number(item.total_payout).toLocaleString("en-NG")}` : ""}`;
+            row.append(details, info); list.appendChild(row);
+          });
+          if (!result.total) list.textContent = "No pickup activity yet.";
+          $("household-history-page").textContent = `Page ${result.page} · ${result.total} pickups`;
+          $("household-history-prev").disabled = result.page <= 1;
+          $("household-history-next").disabled = result.page * result.page_size >= result.total;
+        } catch (error) { list.textContent = error.message || "Could not load pickup activity."; }
+      };
+      $("household-history-prev")?.addEventListener("click", () => loadHouseholdHistory(historyPage - 1));
+      $("household-history-next")?.addEventListener("click", () => loadHouseholdHistory(historyPage + 1));
+      loadHouseholdHistory();
+    }
     api.pickups.dashboard().then((data) => {
       if (page === "balance-history.html") {
         const walletValue = data.wallet_balance_formatted || "₦" + Number(data.wallet_balance || 0).toLocaleString("en-NG");
         if ($("history-points")) $("history-points").textContent = walletValue;
         if ($("history-naira")) $("history-naira").textContent = walletValue;
       const button = $("redeem-button"); if (button) { button.disabled = true; button.title = "Redemption is not supported by the backend API"; }
-        const list = $("history-list");
-        if (list) {
-          list.replaceChildren();
-          (data.history || []).forEach((item) => {
-            const row = document.createElement("article"); row.className = "rounded-xl border border-slate-200 bg-white p-4";
-            row.textContent = item.status + " pickup · " + new Date(item.scheduled_date).toLocaleDateString("en-NG") + (item.total_payout ? " · ₦" + Number(item.total_payout).toLocaleString("en-NG") : "");
-            list.appendChild(row);
-          });
-          if (!data.history?.length) list.textContent = "No pickup activity yet.";
-        }
       } else {
         const points = Number(data.points_balance ?? data.wallet_balance ?? 0);
         if ($("rewards-points")) $("rewards-points").textContent = points.toLocaleString("en-NG") + " Points";
@@ -870,5 +943,41 @@
     $("admin-refresh")?.addEventListener("click", loadAdmin);
     $("admin-logout")?.addEventListener("click", () => { api.signOut(); location.replace("../admin/"); });
     loadAdmin();
+  }
+
+  if (page === "admin-history.html") {
+    const current = session();
+    if (!current.authenticated || current.role !== "ADMIN") { location.replace("../admin/"); return; }
+    let currentPage = 1;
+    const list = $("admin-history-list");
+    const statusText = { SCHEDULED: "Scheduled", EN_ROUTE: "En route", ARRIVED: "Arrived", COMPLETED: "Completed", DISPUTED: "Disputed", SKIPPED: "Skipped" };
+    const loadHistory = async (requestedPage = 1) => {
+      currentPage = requestedPage;
+      list.textContent = "Loading pickup records…";
+      try {
+        const data = await api.admin.pickupHistory(currentPage);
+        list.replaceChildren();
+        (data.history || []).forEach((pickup) => {
+          const row = document.createElement("article"); row.className = "grid gap-2 p-4 text-sm sm:grid-cols-4 sm:items-center";
+          const date = document.createElement("strong"); date.textContent = new Date(pickup.scheduled_date).toLocaleString("en-NG", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+          const people = document.createElement("span"); people.textContent = `Household: ${pickup.household_name || "Unknown"}${pickup.collector_name ? ` · Collector: ${pickup.collector_name}` : " · Collector not assigned"}`;
+          const state = document.createElement("span"); state.textContent = `${statusText[pickup.status] || pickup.status || "Status unavailable"} · ${(pickup.materials || []).join(", ") || "Materials not listed"}`;
+          const total = document.createElement("span"); total.className = "font-semibold sm:text-right"; total.textContent = `${Number(pickup.total_kg || 0).toLocaleString("en-NG")} kg · ₦${Number(pickup.total_payout || 0).toLocaleString("en-NG")}`;
+          row.append(date, people, state, total); list.appendChild(row);
+        });
+        if (!data.total) { const empty = document.createElement("p"); empty.className = "p-5 text-sm text-slate-500"; empty.textContent = "No pickup records are available."; list.appendChild(empty); }
+        $("admin-history-page").textContent = `Page ${data.page} · ${data.total} pickups`;
+        $("admin-history-prev").disabled = data.page <= 1;
+        $("admin-history-next").disabled = data.page * data.page_size >= data.total;
+        show($("admin-history-notice"), "Pickup history loaded from the platform database.");
+      } catch (error) {
+        list.textContent = error.message || "Could not load pickup history.";
+        show($("admin-history-notice"), error.message || "Could not load pickup history.", true);
+      }
+    };
+    $("admin-history-prev")?.addEventListener("click", () => loadHistory(currentPage - 1));
+    $("admin-history-next")?.addEventListener("click", () => loadHistory(currentPage + 1));
+    $("admin-history-logout")?.addEventListener("click", () => { api.signOut(); location.replace("../admin/"); });
+    loadHistory();
   }
 })();
