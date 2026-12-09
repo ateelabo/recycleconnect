@@ -41,7 +41,8 @@
   const collectorDestination = async () => {
     try {
       const status = await api.collectors.profile();
-      return status.kyc_status === "APPROVED" ? "./collector-home-dashboard.html" : "./collector-dashboard.html";
+      return status.registration_status === "APPROVED" && (status.kyc_review_status || status.kyc_status) === "APPROVED"
+        ? "./collector-home-dashboard.html" : "./collector-dashboard.html";
     } catch (_) {
       // Account creation/login succeeded; let the verification screen show the API setup error.
       return "./collector-dashboard.html";
@@ -774,37 +775,54 @@
     const notice = $("collector-notice");
     const phoneStatus = $("collector-phone-status");
     const kycFields = $("collector-kyc-fields");
+    let collectorStatus = null;
     const loadCollectorStatus = async () => {
       const status = await api.collectors.profile();
+      collectorStatus = status;
       const cachedProfile = JSON.parse(localStorage.getItem("recycleconnect_profile") || "{}");
       const hasPhone = typeof status.has_phone === "boolean"
         ? status.has_phone
         : Boolean(current.user?.phone || cachedProfile.phone);
       if (phoneStatus) phoneStatus.textContent = hasPhone
-        ? "Contact number is on your account. SMS verification is not required for collector approval."
-        : "Add a contact number to your Profile before applying. SMS verification is not required.";
+        ? "Contact number is on your account. SMS ownership checks are not configured; an Admin reviews the supplied number manually."
+        : "Add a contact number in Profile before Admin can review your collector signup.";
       const profileLink = $("collector-profile-link");
       if (profileLink) profileLink.hidden = hasPhone;
+      const registrationState = status.registration_status || "APPROVED";
+      const registrationMessages = {
+        PENDING: "Your signup and contact details are waiting for the first Admin review. KYC unlocks after acceptance.",
+        APPROVED: "Signup accepted. You can complete the identity and vehicle KYC below.",
+        REJECTED: `Signup declined${status.registration_reason ? `: ${status.registration_reason}` : ". Contact support for help."}`
+      };
+      if ($("collector-registration-status")) {
+        $("collector-registration-status").textContent = registrationMessages[registrationState] || `Signup review: ${registrationState}.`;
+      }
       if ($("collector-kyc-status")) {
-        const state = status.kyc_status || "NOT_SUBMITTED";
+        const state = status.kyc_review_status || status.kyc_status || "NOT_SUBMITTED";
         const messages = {
-          NOT_SUBMITTED: hasPhone
-            ? "Complete this application and submit it. It will then appear in the separate Admin review queue."
-            : "Add your phone number in Profile to unlock the application form.",
-          PENDING: "Application received. An Admin will review it and approve or decline it. Pickup actions stay locked while it is pending.",
+          NOT_SUBMITTED: "Complete the KYC form after your signup review is accepted. The Admin will review the NIN details and private evidence.",
+          PENDING: "KYC received. An Admin is reviewing your details and evidence. Pickup actions stay locked during review.",
           APPROVED: `Approved${status.badge_id ? ` · badge ${status.badge_id}` : ""}. You can now access collector pickup actions.`,
-          REJECTED: "This application was declined. You can update your details and submit it again for review."
+          REJECTED: `KYC declined${status.kyc_review_reason ? `: ${status.kyc_review_reason}` : ". Contact support for next steps."}`,
+          CHANGES_REQUESTED: `Admin asked you to update and resubmit your KYC${status.kyc_review_reason ? `: ${status.kyc_review_reason}` : "."}`
         };
         $("collector-kyc-status").textContent = messages[state] || `Verification status: ${state}.`;
-        if (kycFields) kycFields.disabled = !hasPhone || !["NOT_SUBMITTED", "REJECTED"].includes(state);
+        if (kycFields) kycFields.disabled = !hasPhone || registrationState !== "APPROVED" || !["NOT_SUBMITTED", "CHANGES_REQUESTED"].includes(state);
       }
-      if (status.kyc_status === "APPROVED" && $("collector-home-link")) $("collector-home-link").hidden = false;
+      if ((status.kyc_review_status || status.kyc_status) === "APPROVED" && registrationState === "APPROVED" && $("collector-home-link")) $("collector-home-link").hidden = false;
       return status;
     };
-    const refreshCollectorStatus = () => loadCollectorStatus().catch((error) => {
-      if (phoneStatus) phoneStatus.textContent = error.message;
-      if ($("collector-kyc-status")) $("collector-kyc-status").textContent = "Verification status could not be loaded.";
-    });
+    const refreshCollectorStatus = async () => {
+      try {
+        const status = await loadCollectorStatus();
+        await loadPins();
+        return status;
+      } catch (error) {
+        if (phoneStatus) phoneStatus.textContent = error.message;
+        if ($("collector-kyc-status")) $("collector-kyc-status").textContent = "Verification status could not be loaded.";
+        if (pinList) pinList.textContent = "Pickup access stays locked until both Admin reviews are complete.";
+      }
+    };
     $("collector-refresh-status")?.addEventListener("click", refreshCollectorStatus);
     refreshCollectorStatus();
     const pinList = $("collector-pins");
@@ -813,6 +831,18 @@
 
     const loadPins = async () => {
       if (pinList) pinList.textContent = "Loading pickup requests…";
+      const registration = collectorStatus?.registration_status;
+      const kyc = collectorStatus?.kyc_review_status || collectorStatus?.kyc_status;
+      if (registration !== "APPROVED" || kyc !== "APPROVED") {
+        if (pinList) pinList.textContent = registration === "PENDING"
+          ? "Pickup queue unlocks after the Admin accepts your signup, then approves your KYC."
+          : registration === "REJECTED"
+            ? "Pickup access is unavailable because your collector signup was declined."
+            : registration === "APPROVED" && kyc === "PENDING"
+              ? "Your KYC is with the Admin for review. Pickup actions remain locked."
+              : "Pickup queue unlocks after both Admin reviews are approved.";
+        return;
+      }
       try {
         const result = await api.collectors.mapPins($("pin-date")?.value || "");
         if (!pinList) return;
@@ -873,6 +903,10 @@
         if (!file) { show(notice, `Choose a file for ${label.toLowerCase()}.`, true); return; }
         if (file.size > maxFileBytes) { show(notice, `${label} must be 5 MB or smaller.`, true); return; }
       }
+      const allowedTypes = [["image/jpeg", "image/png", "image/webp", "application/pdf"], ["image/jpeg", "image/png", "image/webp"], ["image/jpeg", "image/png", "image/webp"]];
+      for (let i = 0; i < uploads.length; i += 1) {
+        if (!allowedTypes[i].includes(uploads[i][0].type)) { show(notice, `${uploads[i][1]} has an unsupported file type. Choose a supported image${i === 0 ? " or PDF" : ""}.`, true); return; }
+      }
       const details = {
         nin_number: $("nin-number")?.value.trim() || "",
         id_doc_type: $("id-doc-type")?.value || "",
@@ -882,14 +916,22 @@
         guarantor_relationship: $("guarantor-relationship")?.value.trim() || ""
       };
       if (Object.values(details).some((value) => !value)) { show(notice, "Complete all required fields before uploading files.", true); return; }
+      if (!/^\d{11}$/.test(details.nin_number)) { show(notice, "Enter the NIN as exactly 11 digits, without spaces or symbols.", true); $("nin-number")?.focus(); return; }
+      details.guarantor_phone = details.guarantor_phone.replace(/[\s().-]/g, "");
+      if (!/^\+?\d{7,15}$/.test(details.guarantor_phone)) { show(notice, "Enter a valid guarantor number with 7 to 15 digits.", true); $("guarantor-phone")?.focus(); return; }
       if (details.vehicle_plate_number.length < 2 || details.vehicle_plate_number.length > 20) {
         show(notice, "Enter a vehicle plate number between 2 and 20 characters.", true); return;
       }
+      const submitButton = event.currentTarget.querySelector('button[type="submit"]');
       try {
-        show(notice, "Uploading private verification files…");
+        if (submitButton) submitButton.disabled = true;
+        show(notice, "Uploading your ID document…");
         const id = await api.collectors.uploadKycFile(idFile, "id-document");
+        show(notice, "Uploading your selfie…");
         const selfie = await api.collectors.uploadKycFile(selfieFile, "selfie");
+        show(notice, "Uploading your vehicle photo…");
         const vehicle = await api.collectors.uploadKycFile(vehicleFile, "vehicle");
+        show(notice, "Submitting your KYC for Admin review…");
         await api.collectors.submitKyc({
           ...details,
           id_doc_path: id.path,
@@ -900,7 +942,8 @@
         if ($("collector-kyc-status")) $("collector-kyc-status").textContent = "Verification status: PENDING.";
         if (kycFields) kycFields.disabled = true;
         await refreshCollectorStatus();
-      } catch (error) { show(notice, error.message, true); }
+      } catch (error) { show(notice, error.message || "KYC could not be submitted. Check your details and try again.", true); }
+      finally { if (submitButton) submitButton.disabled = false; }
     });
 
     $("refresh-pins")?.addEventListener("click", loadPins);

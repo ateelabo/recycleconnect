@@ -34,7 +34,7 @@
           const destination = nextPage(result.session, result.is_new_user || result.is_new_role);
           if (result.session.role === "COLLECTOR") {
             const status = await api.collectors.profile();
-            destination.href = status.kyc_status === "APPROVED"
+            destination.href = status.registration_status === "APPROVED" && (status.kyc_review_status || status.kyc_status) === "APPROVED"
               ? "./collector-home-dashboard.html"
               : "./collector-dashboard.html";
           }

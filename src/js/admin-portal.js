@@ -75,6 +75,8 @@
         list.replaceChildren();
         for (const collector of result.pending_collectors || []) {
           const applicationStatus = collector.kyc_status || "NOT_SUBMITTED";
+          const registrationStatus = collector.registration_status || "APPROVED";
+          const kycReviewStatus = collector.kyc_review_status || applicationStatus;
           const evidenceAvailable = typeof collector.evidence_available === "boolean"
             ? collector.evidence_available
             : Boolean(collector.id_doc_url && collector.live_selfie_url && collector.vehicle_photo_url);
@@ -91,22 +93,58 @@
           contact.textContent = [collector.email, collector.phone, collector.address].filter(Boolean).join(" · ");
           const phoneState = document.createElement("p");
           phoneState.className = "mt-1 text-xs text-slate-500";
-          phoneState.textContent = "Contact number supplied · SMS verification is not required";
+          phoneState.textContent = collector.phone
+            ? `Contact number supplied${collector.phone_verified ? " · marked verified" : " · not SMS-verified; review manually"}`
+            : "No contact number supplied; ask the collector to add one before accepting signup.";
           identity.append(name, contact, phoneState);
           const status = document.createElement("span");
-          status.className = applicationStatus === "PENDING"
+          status.className = registrationStatus === "PENDING" || kycReviewStatus === "PENDING"
             ? "rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800"
-            : "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700";
-          status.textContent = applicationStatus === "PENDING" ? "Pending review" : "Verification not submitted";
+            : "rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800";
+          status.textContent = registrationStatus === "PENDING" ? "Signup review" : kycReviewStatus === "CHANGES_REQUESTED" ? "Waiting for collector update" : "KYC review";
           head.append(identity, status);
           card.appendChild(head);
-          if (applicationStatus !== "PENDING") {
+          if (registrationStatus === "PENDING") {
             const info = document.createElement("p");
             info.className = "mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600";
-            info.textContent = "This collector account is registered, but its verification application has not been submitted yet. The collector must complete the application before Admin review.";
+            info.textContent = "First review: check the signup details and contact number. This is a manual contact review, not proof of phone ownership. Accepting this step only unlocks the collector's KYC form; pickup access stays locked.";
             card.appendChild(info);
+            const actions = document.createElement("div"); actions.className = "mt-4 flex flex-wrap gap-2";
+            for (const action of ["APPROVE", "REJECT"]) {
+              const button = document.createElement("button"); button.type = "button";
+              button.className = action === "APPROVE" ? "rounded-xl bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800" : "rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50";
+              button.textContent = action === "APPROVE" ? "Accept signup" : "Decline signup";
+              if (action === "APPROVE" && !collector.phone) { button.disabled = true; button.title = "A contact number is required before acceptance."; }
+              button.addEventListener("click", async () => {
+                const reason = action === "REJECT" ? window.prompt("Reason for declining this collector signup:") : null;
+                if (action === "REJECT" && reason === null) return;
+                if (action === "REJECT" && reason.trim().length < 5) { show(notice, "Enter a decline reason of at least 5 characters.", true); return; }
+                if (!window.confirm(action === "APPROVE" ? `Accept ${collector.full_name || "this collector"}'s signup and unlock KYC?` : `Decline ${collector.full_name || "this collector"}'s signup?`)) return;
+                button.disabled = true;
+                try {
+                  await api.admin.reviewCollectorRegistration(collector.id, action, reason?.trim());
+                  show(notice, action === "APPROVE" ? "Signup accepted. The collector can now submit KYC." : "Signup declined and recorded.");
+                  await loadCollectors();
+                } catch (error) { show(notice, error.message || "Could not review collector signup.", true); button.disabled = false; }
+              });
+              actions.appendChild(button);
+            }
+            card.appendChild(actions);
             list.appendChild(card);
             continue;
+          }
+
+          if (kycReviewStatus === "CHANGES_REQUESTED") {
+            const info = document.createElement("p");
+            info.className = "mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900";
+            info.textContent = `Sent back to the collector; waiting for an updated submission.${collector.kyc_review_reason ? ` Admin note: ${collector.kyc_review_reason}` : ""}`;
+            card.appendChild(info); list.appendChild(card); continue;
+          }
+
+          if (kycReviewStatus !== "PENDING") {
+            const info = document.createElement("p"); info.className = "mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600";
+            info.textContent = "Signup was accepted. Waiting for the collector to submit their KYC.";
+            card.appendChild(info); list.appendChild(card); continue;
           }
 
           const idType = document.createElement("p");
@@ -132,28 +170,31 @@
           guarantor.textContent = `Guarantor: ${collector.guarantor_name || "—"} · ${collector.guarantor_relationship || "relationship not supplied"} · ${collector.guarantor_phone || "phone not supplied"}`;
           const actions = document.createElement("div");
           actions.className = "mt-4 flex flex-wrap gap-2";
-          for (const action of ["APPROVE", "REJECT"]) {
+          for (const action of ["APPROVE", "REQUEST_CHANGES", "REJECT"]) {
             const button = document.createElement("button");
             button.type = "button";
             button.className = action === "APPROVE"
               ? "rounded-xl bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
               : "rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50";
-            button.textContent = action === "APPROVE" ? "Approve collector" : "Reject application";
+            button.textContent = action === "APPROVE" ? "Approve collector" : action === "REQUEST_CHANGES" ? "Send back for changes" : "Decline KYC";
             if (action === "APPROVE" && !evidenceAvailable) {
               button.disabled = true;
               button.title = "All private verification files must be available before approval.";
             }
             button.addEventListener("click", async () => {
+              const reason = action === "APPROVE" ? null : window.prompt(action === "REQUEST_CHANGES" ? "Tell the collector what to correct:" : "Reason for declining this KYC:");
+              if (action !== "APPROVE" && reason === null) return;
+              if (action !== "APPROVE" && reason.trim().length < 5) { show(notice, "Enter a reason of at least 5 characters.", true); return; }
               const prompt = action === "APPROVE"
-                ? `Approve ${collector.full_name || "this collector"}?`
-                : `Reject the application from ${collector.full_name || "this collector"}?`;
+                ? `Approve ${collector.full_name || "this collector"}'s KYC and unlock pickup access?`
+                : action === "REQUEST_CHANGES" ? `Send ${collector.full_name || "this collector"}'s KYC back for correction?` : `Decline ${collector.full_name || "this collector"}'s KYC?`;
               if (!window.confirm(prompt)) return;
               button.disabled = true;
               try {
-                const response = await api.admin.verifyCollector(collector.id, action);
+                const response = await api.admin.verifyCollector(collector.id, action, reason?.trim());
                 show(notice, action === "APPROVE"
                   ? `Collector approved${response.badge_id ? ` · badge ${response.badge_id}` : ""}.` 
-                  : "Collector application rejected.");
+                  : action === "REQUEST_CHANGES" ? "KYC sent back to the collector with your correction note." : "Collector KYC declined.");
                 await loadCollectors();
               } catch (error) {
                 show(notice, error.message || "Could not update collector verification.", true);
@@ -166,9 +207,10 @@
           list.appendChild(card);
         }
         const registeredCount = result.pending_collectors?.length || 0;
-        const pendingCount = (result.pending_collectors || []).filter((collector) => collector.kyc_status === "PENDING").length;
+        const signupCount = (result.pending_collectors || []).filter((collector) => collector.registration_status === "PENDING").length;
+        const kycCount = (result.pending_collectors || []).filter((collector) => collector.kyc_review_status === "PENDING").length;
         if (!registeredCount) show(notice, "No collector accounts have signed up yet.");
-        else show(notice, `${registeredCount} collector account${registeredCount === 1 ? "" : "s"} · ${pendingCount} submitted application${pendingCount === 1 ? "" : "s"} awaiting review.`);
+        else show(notice, `${registeredCount} collector item${registeredCount === 1 ? "" : "s"} · ${signupCount} signup review${signupCount === 1 ? "" : "s"} · ${kycCount} KYC review${kycCount === 1 ? "" : "s"} awaiting action.`);
       } catch (error) {
         list.replaceChildren();
         show(notice, error.message || "Could not load pending collectors.", true);
@@ -188,13 +230,14 @@
             decision.className = item.action === "APPROVED"
               ? "mt-1 text-sm font-semibold text-green-800"
               : "mt-1 text-sm font-semibold text-red-700";
-            decision.textContent = item.action === "APPROVED"
-              ? `Approved${item.badge_id ? ` · ${item.badge_id}` : ""}`
-              : "Declined";
+            decision.textContent = item.stage === "REGISTRATION"
+              ? item.action === "APPROVED" ? "Signup accepted" : "Signup declined"
+              : item.action === "APPROVED" ? `KYC approved${item.badge_id ? ` · ${item.badge_id}` : ""}`
+                : item.action === "CHANGES_REQUESTED" ? "KYC sent back for changes" : "KYC declined";
             const meta = document.createElement("p");
             meta.className = "mt-1 text-sm text-slate-600";
             const reviewedDate = item.reviewed_at ? new Date(item.reviewed_at).toLocaleString() : "Date unavailable";
-            meta.textContent = [item.email, reviewedDate, item.reviewed_by ? `by ${item.reviewed_by}` : "Admin unavailable"].join(" · ");
+            meta.textContent = [item.stage === "REGISTRATION" ? "Signup review" : "KYC review", item.email, reviewedDate, item.reviewed_by ? `by ${item.reviewed_by}` : "Admin unavailable", item.reason].filter(Boolean).join(" · ");
             card.append(title, decision, meta);
             historyList.appendChild(card);
           }

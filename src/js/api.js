@@ -159,8 +159,11 @@
       }),
       pendingCollectors: () => request("/admin/collectors/pending"),
       collectorHistory: () => request("/admin/collectors/history"),
-      verifyCollector: (id, action) => request("/admin/collectors/" + encodeURIComponent(id) + "/verify", {
-        method: "PATCH", body: JSON.stringify({ action })
+      reviewCollectorRegistration: (id, action, reason) => request("/admin/collectors/" + encodeURIComponent(id) + "/registration", {
+        method: "PATCH", body: JSON.stringify({ action, ...(reason ? { reason } : {}) })
+      }),
+      verifyCollector: (id, action, reason) => request("/admin/collectors/" + encodeURIComponent(id) + "/verify", {
+        method: "PATCH", body: JSON.stringify({ action, ...(reason ? { reason } : {}) })
       }),
       overview: () => request("/admin/overview"),
       disputes: () => request("/admin/disputes"),
