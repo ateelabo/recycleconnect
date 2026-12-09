@@ -165,6 +165,14 @@
       overview: () => request("/admin/overview"),
       disputes: () => request("/admin/disputes"),
       pickupHistory: (page = 1) => request("/admin/pickups/history?page=" + encodeURIComponent(page)),
+      users: (limit = 100) => request("/admin/users?limit=" + encodeURIComponent(limit)),
+      moderationHistory: (limit = 50) => request("/admin/moderation/history?limit=" + encodeURIComponent(limit)),
+      setSuspension: (id, is_suspended, reason) => request("/admin/users/" + encodeURIComponent(id) + "/suspension", {
+        method: "PATCH", body: JSON.stringify({ is_suspended, ...(reason ? { reason } : {}) })
+      }),
+      removePickup: (id, reason) => request("/admin/pickups/" + encodeURIComponent(id), {
+        method: "DELETE", body: JSON.stringify({ reason })
+      }),
       resolveDispute: (id, action, adjustedPayout) => request("/admin/disputes/" + encodeURIComponent(id) + "/resolve", {
         method: "PATCH",
         body: JSON.stringify({ action, ...(adjustedPayout === undefined ? {} : { adjusted_payout: adjustedPayout }) })

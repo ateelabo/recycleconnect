@@ -983,9 +983,26 @@
           const row = document.createElement("article"); row.className = "grid gap-2 p-4 text-sm sm:grid-cols-4 sm:items-center";
           const date = document.createElement("strong"); date.textContent = new Date(pickup.scheduled_date).toLocaleString("en-NG", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
           const people = document.createElement("span"); people.textContent = `Household: ${pickup.household_name || "Unknown"}${pickup.collector_name ? ` · Collector: ${pickup.collector_name}` : " · Collector not assigned"}`;
-          const state = document.createElement("span"); state.textContent = `${statusText[pickup.status] || pickup.status || "Status unavailable"} · ${(pickup.materials || []).join(", ") || "Materials not listed"}`;
+          const state = document.createElement("span");
+          state.textContent = `${pickup.admin_removed_at ? "Removed by Admin" : (statusText[pickup.status] || pickup.status || "Status unavailable")} · ${(pickup.materials || []).join(", ") || "Materials not listed"}${pickup.admin_removal_reason ? ` · Reason: ${pickup.admin_removal_reason}` : ""}`;
           const total = document.createElement("span"); total.className = "font-semibold sm:text-right"; total.textContent = `${Number(pickup.total_kg || 0).toLocaleString("en-NG")} kg · ₦${Number(pickup.total_payout || 0).toLocaleString("en-NG")}`;
-          row.append(date, people, state, total); list.appendChild(row);
+          row.append(date, people, state, total);
+          if (pickup.status === "SCHEDULED" && !pickup.admin_removed_at) {
+            const remove = document.createElement("button");
+            remove.type = "button"; remove.className = "rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 sm:col-span-4 sm:justify-self-end";
+            remove.textContent = "Remove scheduled pickup";
+            remove.addEventListener("click", async () => {
+              const reason = window.prompt("Why are you removing this scheduled pickup? (5–500 characters)");
+              if (reason === null) return;
+              try {
+                await api.admin.removePickup(pickup.pickup_id, reason.trim());
+                show($("admin-history-notice"), "Pickup removed. The action is recorded in moderation history.");
+                await loadHistory(currentPage);
+              } catch (error) { show($("admin-history-notice"), error.message, true); }
+            });
+            row.append(remove);
+          }
+          list.appendChild(row);
         });
         if (!data.total) { const empty = document.createElement("p"); empty.className = "p-5 text-sm text-slate-500"; empty.textContent = "No pickup records are available."; list.appendChild(empty); }
         $("admin-history-page").textContent = `Page ${data.page} · ${data.total} pickups`;
