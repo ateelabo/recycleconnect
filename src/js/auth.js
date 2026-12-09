@@ -4,10 +4,10 @@
   let activeMessage = null;
   let activeRole = "";
 
-  function nextPage(session, isNewUser) {
+  function nextPage(session, needsOnboarding) {
     const role = session.role;
     if (role === "COLLECTOR") return { href: "./collector-dashboard.html" };
-    if (isNewUser) {
+    if (needsOnboarding || !session.user?.address) {
       return { href: "./household-onboarding.html?role=" + role.toLowerCase() };
     }
     return { href: "./household-dashboard.html" };
@@ -31,7 +31,7 @@
           if (!credentialResponse?.credential) throw new Error("Google did not return a sign-in credential. Please try again.");
           messageElement.textContent = "Signing in…";
           const result = await api.signInWithGoogle(credentialResponse.credential, activeRole);
-          const destination = nextPage(result.session, result.is_new_user);
+          const destination = nextPage(result.session, result.is_new_user || result.is_new_role);
           if (result.session.role === "COLLECTOR") {
             const status = await api.collectors.profile();
             destination.href = status.kyc_status === "APPROVED"

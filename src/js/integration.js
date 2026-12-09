@@ -94,7 +94,7 @@
           return;
         }
         if (!["HOUSEHOLD", "ESTATE"].includes(result.session.role)) throw new Error("This account role is not supported by the frontend.");
-        if (!result.session.user?.address) {
+        if (result.is_new_role || !result.session.user?.address) {
           location.href = "./household-onboarding.html?role=" + result.session.role.toLowerCase();
           return;
         }
