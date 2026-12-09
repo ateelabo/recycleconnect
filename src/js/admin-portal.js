@@ -84,13 +84,16 @@
           const contact = document.createElement("p");
           contact.className = "mt-1 text-sm text-slate-600";
           contact.textContent = [collector.email, collector.phone, collector.address].filter(Boolean).join(" · ");
+          const phoneState = document.createElement("p");
+          phoneState.className = "mt-1 text-xs text-slate-500";
+          phoneState.textContent = collector.phone_verified ? "Phone number SMS verified" : "Phone provided at signup · not SMS verified";
           const idType = document.createElement("p");
           idType.className = "mt-2 text-sm font-medium text-slate-700";
           idType.textContent = `${collector.id_doc_type || "Identity document"} · NIN ${collector.nin_number || "not supplied"}`;
           const vehiclePlate = document.createElement("p");
           vehiclePlate.className = "mt-1 text-sm text-slate-700";
           vehiclePlate.textContent = `Vehicle plate: ${collector.vehicle_plate_number || "not supplied"}`;
-          identity.append(name, contact, idType);
+          identity.append(name, contact, phoneState, idType);
           identity.appendChild(vehiclePlate);
           const status = document.createElement("span");
           status.className = "rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800";

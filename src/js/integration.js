@@ -770,16 +770,14 @@
     const phoneStatus = $("collector-phone-status");
     const kycFields = $("collector-kyc-fields");
     api.collectors.profile().then((status) => {
-      if (status.phone_verified) {
-        if (phoneStatus) phoneStatus.textContent = "Phone number is verified for this account.";
-        if (kycFields) kycFields.disabled = false;
-      } else if (phoneStatus) {
-        phoneStatus.textContent = "Phone verification is paused because this backend has no SMS provider configured. KYC submission will be available after phone verification is connected.";
-      }
+      if (phoneStatus) phoneStatus.textContent = status.phone_verified
+        ? "Phone number is SMS verified for this account."
+        : "Your signup phone number will be included for Admin review. This app does not verify phone ownership by SMS.";
+      if (kycFields) kycFields.disabled = false;
       if ($("collector-kyc-status")) {
         const state = status.kyc_status || "NOT_SUBMITTED";
         $("collector-kyc-status").textContent = state === "NOT_SUBMITTED"
-          ? (status.phone_verified ? "Submit your details for admin review." : "KYC fields unlock after phone verification.")
+          ? (status.phone_verified ? "Submit your details for admin review." : "Submit your details and phone number for manual Admin review.")
           : `Verification status: ${state}.`;
       }
       if (status.kyc_status === "APPROVED" && $("collector-home-link")) $("collector-home-link").hidden = false;
