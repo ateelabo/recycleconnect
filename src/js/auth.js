@@ -1,8 +1,15 @@
 (() => {
   let initialized = false;
   let promptActive = false;
+  let promptResetTimer = null;
   let activeMessage = null;
   let activeRole = "";
+
+  function releasePrompt() {
+    promptActive = false;
+    if (promptResetTimer) clearTimeout(promptResetTimer);
+    promptResetTimer = null;
+  }
 
   function nextPage(session, needsOnboarding) {
     const role = session.role;
@@ -25,27 +32,37 @@
     window.google.accounts.id.initialize({
       client_id: api.googleClientId,
       callback: async (credentialResponse) => {
-        promptActive = false;
+        if (promptResetTimer) clearTimeout(promptResetTimer);
+        promptResetTimer = null;
         const messageElement = activeMessage;
         try {
           if (!credentialResponse?.credential) throw new Error("Google did not return a sign-in credential. Please try again.");
-          messageElement.textContent = "Signing in…";
+          if (messageElement) messageElement.textContent = "Signing in…";
           const result = await api.signInWithGoogle(credentialResponse.credential, activeRole);
           const destination = nextPage(result.session, result.is_new_user || result.is_new_role);
           if (result.session.role === "COLLECTOR") {
-            const status = await api.collectors.profile();
-            destination.href = status.registration_status === "APPROVED" && (status.kyc_review_status || status.kyc_status) === "APPROVED"
-              ? "./collector-home-dashboard.html"
-              : "./collector-dashboard.html";
+            destination.href = "./collector-dashboard.html";
+            try {
+              const status = await api.collectors.profile();
+              if (status.registration_status === "APPROVED" && (status.kyc_review_status || status.kyc_status) === "APPROVED") {
+                destination.href = "./collector-home-dashboard.html";
+              }
+            } catch (_) {
+              // Authentication succeeded; the verification screen can retry its own status request.
+            }
           }
           if (destination.message) {
-            messageElement.textContent = destination.message;
+            if (messageElement) messageElement.textContent = destination.message;
+            releasePrompt();
             return;
           }
           window.location.href = destination.href;
         } catch (error) {
-          messageElement.textContent = error.message;
-          messageElement.classList.add("text-red-600");
+          releasePrompt();
+          if (messageElement) {
+            messageElement.textContent = error.message || "Google sign-in failed. Please try again.";
+            messageElement.classList.add("text-red-600");
+          }
         }
       }
     });
@@ -61,14 +78,12 @@
     initializeGoogle();
     if (promptActive) return;
     promptActive = true;
+    promptResetTimer = setTimeout(releasePrompt, 60000);
     try {
-      window.google.accounts.id.prompt((notification) => {
-        if (notification.isSkippedMoment() || notification.isDismissedMoment()) {
-          promptActive = false;
-        }
-      });
+      // FedCM owns the prompt lifecycle; the old One Tap status callbacks are deprecated.
+      window.google.accounts.id.prompt();
     } catch (error) {
-      promptActive = false;
+      releasePrompt();
       showError(error.message || "Google sign-in could not start. Please try again.");
     }
   }
@@ -95,7 +110,7 @@
       }
       script.addEventListener("load", showPrompt, { once: true });
       script.addEventListener("error", () => {
-        promptActive = false;
+        releasePrompt();
         showError("Google sign-in could not load. Check your connection and try again.");
       }, { once: true });
     }

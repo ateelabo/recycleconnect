@@ -525,12 +525,12 @@
     const roleLabels = { HOUSEHOLD: "Household", ESTATE: "Estate Manager", COLLECTOR: "Collector" };
     if ($("profile-back-link")) $("profile-back-link").href = currentRole === "COLLECTOR" ? "./collector-home-dashboard.html" : "./household-dashboard.html";
     if ($("profile-role")) $("profile-role").textContent = roleLabels[currentRole];
+    $("open-email-change")?.classList.remove("hidden");
     if (currentRole === "COLLECTOR") {
       $("travel-preferences")?.classList.add("hidden");
-      $("open-email-change")?.classList.remove("hidden");
       $("collector-kyc-profile")?.classList.remove("hidden");
     } else {
-      $("open-email-change")?.classList.add("hidden");
+      $("travel-preferences")?.classList.remove("hidden");
       $("collector-kyc-profile")?.classList.add("hidden");
     }
     const avatar = $("profile-avatar");

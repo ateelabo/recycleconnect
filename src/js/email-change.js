@@ -19,11 +19,16 @@
     history.replaceState(null, "", location.pathname);
     try {
       const result = await api.auth.confirmEmailChange(token);
-      status.textContent = "Email confirmed. Your account email is updated. An Admin must review the updated collector contact details before pickup access resumes.";
+      status.textContent = result.contact_review_required
+        ? "Email confirmed. Your account email is updated. An Admin must review the updated collector contact details before pickup access resumes."
+        : "Email confirmed. Your account email is updated.";
       const session = api.session();
-      if (session.authenticated && session.role === "COLLECTOR") {
+      if (session.authenticated) {
         session.email = result.email;
-        session.user = { ...(session.user || {}), email: result.email, collector_registration_status: result.registration_status };
+        session.user = {
+          ...(session.user || {}), email: result.email,
+          ...(result.registration_status ? { collector_registration_status: result.registration_status } : {})
+        };
         localStorage.setItem("recycleconnect_session", JSON.stringify(session));
         localStorage.setItem("recycleconnect_user", JSON.stringify({
           id: session.userId, name: session.name || "", email: result.email, role: session.role
