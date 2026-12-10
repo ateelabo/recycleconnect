@@ -66,14 +66,23 @@
     if (!requireAdmin()) return;
     $("admin-logout")?.addEventListener("click", signOut);
     const notice = $("collectors-notice");
-    const list = $("pending-collectors");
+    const signupList = $("pending-signups");
+    const kycList = $("pending-kyc");
+    const signupCountLabel = $("signup-review-count");
+    const kycCountLabel = $("kyc-review-count");
     const historyList = $("collector-review-history");
     const loadCollectors = async () => {
       show(notice, "Loading collector accounts…");
       try {
         const result = await api.admin.pendingCollectors();
-        list.replaceChildren();
-        for (const collector of result.pending_collectors || []) {
+        signupList.replaceChildren();
+        kycList.replaceChildren();
+        const collectors = result.pending_collectors || [];
+        const signupCollectors = collectors.filter((collector) => (collector.registration_status || "APPROVED") === "PENDING");
+        const kycCollectors = collectors.filter((collector) => (collector.registration_status || "APPROVED") !== "PENDING");
+        signupCountLabel.textContent = `${signupCollectors.length} awaiting review`;
+        kycCountLabel.textContent = `${kycCollectors.filter((collector) => collector.kyc_review_status === "PENDING").length} awaiting review`;
+        for (const collector of collectors) {
           const applicationStatus = collector.kyc_status || "NOT_SUBMITTED";
           const registrationStatus = collector.registration_status || "APPROVED";
           const kycReviewStatus = collector.kyc_review_status || applicationStatus;
@@ -137,7 +146,7 @@
               actions.appendChild(button);
             }
             card.appendChild(actions);
-            list.appendChild(card);
+            signupList.appendChild(card);
             continue;
           }
 
@@ -145,13 +154,13 @@
             const info = document.createElement("p");
             info.className = "mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900";
             info.textContent = `Sent back to the collector; waiting for an updated submission.${collector.kyc_review_reason ? ` Admin note: ${collector.kyc_review_reason}` : ""}`;
-            card.appendChild(info); list.appendChild(card); continue;
+            card.appendChild(info); kycList.appendChild(card); continue;
           }
 
           if (kycReviewStatus !== "PENDING") {
             const info = document.createElement("p"); info.className = "mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600";
             info.textContent = "Signup was accepted. Waiting for the collector to submit their KYC.";
-            card.appendChild(info); list.appendChild(card); continue;
+            card.appendChild(info); kycList.appendChild(card); continue;
           }
 
           const idType = document.createElement("p");
@@ -184,7 +193,7 @@
               ? "rounded-xl bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
               : "rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50";
             button.textContent = action === "APPROVE"
-              ? collector.kyc_revision > 1 ? "Approve updated KYC" : "Approve collector"
+              ? collector.kyc_revision > 1 ? "Approve updated KYC" : "Approve KYC"
               : action === "REQUEST_CHANGES" ? "Request corrections" : "Decline KYC";
             if (action === "APPROVE" && !evidenceAvailable) {
               button.disabled = true;
@@ -213,15 +222,25 @@
             actions.appendChild(button);
           }
           card.append(comparison, guarantor, actions);
-          list.appendChild(card);
+          kycList.appendChild(card);
         }
-        const registeredCount = result.pending_collectors?.length || 0;
-        const signupCount = (result.pending_collectors || []).filter((collector) => collector.registration_status === "PENDING").length;
-        const kycCount = (result.pending_collectors || []).filter((collector) => collector.kyc_review_status === "PENDING").length;
-        if (!registeredCount) show(notice, "No collectors are waiting for review.");
-        else show(notice, `${registeredCount} collector item${registeredCount === 1 ? "" : "s"} · ${signupCount} signup review${signupCount === 1 ? "" : "s"} · ${kycCount} KYC review${kycCount === 1 ? "" : "s"} awaiting action.`);
+        if (!signupCollectors.length) {
+          const empty = document.createElement("p");
+          empty.className = "rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500";
+          empty.textContent = "No new collector signups are waiting for review.";
+          signupList.appendChild(empty);
+        }
+        if (!kycCollectors.length) {
+          const empty = document.createElement("p");
+          empty.className = "rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500";
+          empty.textContent = "No submitted KYC applications are waiting for review.";
+          kycList.appendChild(empty);
+        }
+        const kycPendingCount = kycCollectors.filter((collector) => collector.kyc_review_status === "PENDING").length;
+        show(notice, `${signupCollectors.length} signup review${signupCollectors.length === 1 ? "" : "s"} · ${kycPendingCount} submitted KYC review${kycPendingCount === 1 ? "" : "s"} awaiting action.`);
       } catch (error) {
-        list.replaceChildren();
+        signupList.replaceChildren();
+        kycList.replaceChildren();
         show(notice, error.message || "Could not load pending collectors.", true);
       }
 
