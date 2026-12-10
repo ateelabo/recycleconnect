@@ -100,6 +100,12 @@
       }),
       resetPassword: (token, newPassword) => request("/auth/password/reset", {
         method: "POST", body: JSON.stringify({ token, new_password: newPassword })
+      }),
+      requestEmailChange: (email) => request("/auth/email/change-request", {
+        method: "POST", body: JSON.stringify({ email })
+      }),
+      confirmEmailChange: (token) => request("/auth/email/change-confirm", {
+        method: "POST", body: JSON.stringify({ token })
       })
     },
     users: {

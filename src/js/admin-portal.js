@@ -156,10 +156,10 @@
 
           const idType = document.createElement("p");
           idType.className = "mt-2 text-sm font-medium text-slate-700";
-          idType.textContent = `${collector.id_doc_type || "Identity document"} · NIN ${collector.nin_number || "not supplied"}`;
+          idType.textContent = `${collector.id_doc_type || "Identity document"} · NIN ${collector.nin_number || "not supplied"}${collector.kyc_revision > 1 ? ` · Updated submission #${collector.kyc_revision}` : ""}`;
           const vehiclePlate = document.createElement("p");
           vehiclePlate.className = "mt-1 text-sm text-slate-700";
-          vehiclePlate.textContent = `Vehicle plate: ${collector.vehicle_plate_number || "not supplied"}`;
+          vehiclePlate.textContent = `Vehicle: ${collector.vehicle_make_model || "make/model not supplied"} · Plate: ${collector.vehicle_plate_number || "not supplied"}`;
           identity.append(idType, vehiclePlate);
           const comparison = document.createElement("div");
           comparison.className = "mt-4 grid gap-3 sm:grid-cols-2";
@@ -183,7 +183,9 @@
             button.className = action === "APPROVE"
               ? "rounded-xl bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
               : "rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50";
-            button.textContent = action === "APPROVE" ? "Approve collector" : action === "REQUEST_CHANGES" ? "Send back for changes" : "Decline KYC";
+            button.textContent = action === "APPROVE"
+              ? collector.kyc_revision > 1 ? "Approve updated KYC" : "Approve collector"
+              : action === "REQUEST_CHANGES" ? "Request corrections" : "Decline KYC";
             if (action === "APPROVE" && !evidenceAvailable) {
               button.disabled = true;
               button.title = "All private verification files must be available before approval.";
@@ -200,7 +202,7 @@
               try {
                 const response = await api.admin.verifyCollector(collector.id, action, reason?.trim());
                 show(notice, action === "APPROVE"
-                  ? `Collector approved${response.badge_id ? ` · badge ${response.badge_id}` : ""}.` 
+                  ? `${collector.kyc_revision > 1 ? "Updated KYC approved" : "Collector approved"}${response.badge_id ? ` · badge ${response.badge_id}` : ""}.`
                   : action === "REQUEST_CHANGES" ? "KYC sent back to the collector with your correction note." : "Collector KYC declined.");
                 await loadCollectors();
               } catch (error) {
@@ -236,10 +238,12 @@
             const decision = document.createElement("p");
             decision.className = item.action === "APPROVED"
               ? "mt-1 text-sm font-semibold text-green-800"
-              : "mt-1 text-sm font-semibold text-red-700";
+              : item.action === "CHANGES_REQUESTED"
+                ? "mt-1 text-sm font-semibold text-amber-800"
+                : "mt-1 text-sm font-semibold text-red-700";
             decision.textContent = item.stage === "REGISTRATION"
               ? item.action === "APPROVED" ? "Signup accepted" : "Signup declined"
-              : item.action === "APPROVED" ? `KYC approved${item.badge_id ? ` · ${item.badge_id}` : ""}`
+              : item.action === "APPROVED" ? `${item.kyc_revision > 1 ? `Updated KYC #${item.kyc_revision} approved` : "KYC approved"}${item.badge_id ? ` · ${item.badge_id}` : ""}`
                 : item.action === "CHANGES_REQUESTED" ? "KYC sent back for changes" : "KYC declined";
             const meta = document.createElement("p");
             meta.className = "mt-1 text-sm text-slate-600";
