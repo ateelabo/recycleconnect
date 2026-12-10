@@ -750,12 +750,17 @@
     if ($("edit-email")) $("edit-email").readOnly = true;
     $("profile-form")?.addEventListener("submit", async (event) => {
       event.preventDefault(); event.stopImmediatePropagation();
+      const form = event.currentTarget;
+      const saveButton = form.querySelector("button[type=submit]");
+      const saveMessage = $("profile-save-message");
       const profile = JSON.parse(localStorage.getItem("recycleconnect_profile") || "{}");
       const fullName = $("edit-fullname").value.trim();
       const street = $("edit-street").value.trim();
       const city = $("edit-city").value.trim();
       const state = $("edit-state").value.trim();
       const address = [street, city, state].filter(Boolean).join(", ");
+      saveButton.disabled = true;
+      show(saveMessage, "Saving your profile…");
       try {
         const response = await api.users.profile({
           full_name: fullName, address, phone: $("edit-phone").value.trim() || null
@@ -771,9 +776,9 @@
         }));
         if ($("profile-name")) $("profile-name").textContent = fullName;
         if ($("profile-email")) $("profile-email").textContent = response.user.email || current.email || "";
-        alert("Profile saved to your account.");
-        $("edit-profile-form").classList.add("hidden");
-      } catch (error) { alert(error.message); }
+        show(saveMessage, "Profile details saved to your account.");
+      } catch (error) { show(saveMessage, error.message || "Your profile could not be saved. Please try again.", true); }
+      finally { saveButton.disabled = false; }
     }, true);
     $("logout-button")?.addEventListener("click", (event) => {
       event.preventDefault(); event.stopImmediatePropagation();

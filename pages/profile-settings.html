@@ -75,7 +75,7 @@
         <label class="mb-1 block text-xs font-semibold text-slate-600">
           Full Name
         </label>
-        <input id="edit-fullname" type="text" required
+        <input id="edit-fullname" type="text" maxlength="120" required
                class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-green-600">
       </div>
 
@@ -94,7 +94,7 @@
         <label class="mb-1 block text-xs font-semibold text-slate-600">
           Phone Number
         </label>
-        <input id="edit-phone" type="tel"
+        <input id="edit-phone" type="tel" maxlength="20" inputmode="tel"
                class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-green-600">
       </div>
 
@@ -102,7 +102,7 @@
         <label class="mb-1 block text-xs font-semibold text-slate-600">
           Street Address
         </label>
-        <input id="edit-street" type="text"
+        <input id="edit-street" type="text" maxlength="300"
                class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-green-600">
       </div>
 
@@ -110,7 +110,7 @@
         <label class="mb-1 block text-xs font-semibold text-slate-600">
           City
         </label>
-        <input id="edit-city" type="text"
+        <input id="edit-city" type="text" maxlength="120"
                class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-green-600">
       </div>
 
@@ -118,7 +118,7 @@
         <label class="mb-1 block text-xs font-semibold text-slate-600">
           State
         </label>
-        <input id="edit-state" type="text"
+        <input id="edit-state" type="text" maxlength="120"
                class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-green-600">
       </div>
 
@@ -126,6 +126,7 @@
               class="w-full rounded-xl bg-green-700 py-3 text-sm font-bold text-white transition hover:bg-green-800">
         Save Changes
       </button>
+      <p id="profile-save-message" class="text-sm text-slate-600" role="status" aria-live="polite"></p>
 
     </form>
   </div>
