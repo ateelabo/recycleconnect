@@ -113,8 +113,15 @@
             for (const action of ["APPROVE", "REJECT"]) {
               const button = document.createElement("button"); button.type = "button";
               button.className = action === "APPROVE" ? "rounded-xl bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800" : "rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50";
-              button.textContent = action === "APPROVE" ? "Accept signup" : "Decline signup";
-              if (action === "APPROVE" && !collector.phone) { button.disabled = true; button.title = "A contact number is required before acceptance."; }
+              button.textContent = action === "APPROVE"
+                ? collector.phone ? "Accept signup" : "Phone required to accept"
+                : "Decline signup";
+              if (action === "APPROVE" && !collector.phone) {
+                button.disabled = true;
+                button.title = "The collector must add their contact number in Profile before signup can be accepted.";
+                button.setAttribute("aria-label", "Accept signup disabled: collector contact number is missing");
+                button.classList.add("cursor-not-allowed", "opacity-60");
+              }
               button.addEventListener("click", async () => {
                 const reason = action === "REJECT" ? window.prompt("Reason for declining this collector signup:") : null;
                 if (action === "REJECT" && reason === null) return;
