@@ -71,7 +71,10 @@
     const signupCountLabel = $("signup-review-count");
     const kycCountLabel = $("kyc-review-count");
     const historyList = $("collector-review-history");
+    let reviewQueueLoading = false;
     const loadCollectors = async () => {
+      if (reviewQueueLoading) return;
+      reviewQueueLoading = true;
       show(notice, "Loading collector accounts…");
       try {
         const result = await api.admin.pendingCollectors();
@@ -242,6 +245,8 @@
         signupList.replaceChildren();
         kycList.replaceChildren();
         show(notice, error.message || "Could not load pending collectors.", true);
+      } finally {
+        reviewQueueLoading = false;
       }
 
       if (historyList) {
@@ -288,6 +293,9 @@
     };
     $("collectors-refresh")?.addEventListener("click", loadCollectors);
     loadCollectors();
+    window.setInterval(() => {
+      if (!document.hidden) loadCollectors();
+    }, 30000);
   }
 
   if (page === "admin-dispute.html") {
