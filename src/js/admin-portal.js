@@ -159,7 +159,7 @@
           idType.textContent = `${collector.id_doc_type || "Identity document"} · NIN ${collector.nin_number || "not supplied"}${collector.kyc_revision > 1 ? ` · Updated submission #${collector.kyc_revision}` : ""}`;
           const vehiclePlate = document.createElement("p");
           vehiclePlate.className = "mt-1 text-sm text-slate-700";
-          vehiclePlate.textContent = `Vehicle: ${collector.vehicle_make_model || "make/model not supplied"} · Plate: ${collector.vehicle_plate_number || "not supplied"}`;
+          vehiclePlate.textContent = `Vehicle: ${collector.vehicle_make_model || "make/model not supplied"}${collector.vehicle_color ? ` · ${collector.vehicle_color}` : ""} · Plate: ${collector.vehicle_plate_number || "not supplied"}${collector.plate_color ? ` · ${collector.plate_color}` : ""}`;
           identity.append(idType, vehiclePlate);
           const comparison = document.createElement("div");
           comparison.className = "mt-4 grid gap-3 sm:grid-cols-2";

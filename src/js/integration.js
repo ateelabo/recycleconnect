@@ -616,8 +616,10 @@
       if (travelMessage) show(travelMessage, "Could not load your pickup preference: " + error.message, true);
     });
 
+    let collectorKycProfile = null;
     if (currentRole === "COLLECTOR") {
       api.collectors.profile().then((profile) => {
+        collectorKycProfile = profile;
         const state = profile.kyc_review_status || profile.kyc_status || "NOT_SUBMITTED";
         const statusLabel = state === "APPROVED"
           ? profile.kyc_revision > 1 ? "Updated and approved" : "Approved"
@@ -629,7 +631,13 @@
           statusNode.className = "rounded-full px-3 py-1 text-xs font-semibold " + (state === "APPROVED" ? "bg-green-100 text-green-800" : state === "PENDING" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700");
         }
         const note = $("collector-kyc-profile-note");
-        if (note) note.textContent = profile.kyc_review_reason || (state === "APPROVED" ? "Your current KYC is approved. Request an update if your vehicle or identity details change; pickup access pauses while the update is reviewed." : state === "PENDING" ? "Your KYC details are with Admin. Pickup access stays locked until approval." : "Your collector identity and vehicle details will appear here after you submit KYC.");
+        if (note) note.textContent = profile.kyc_review_reason || (state === "APPROVED" ? "Your current KYC is approved. If your identity or vehicle details change, request an update here; pickup access pauses while Admin reviews it." : state === "PENDING" ? "Your KYC details are with Admin. Pickup access stays locked until approval." : "Your collector identity and vehicle details will appear here after you submit KYC.");
+        const editKyc = $("collector-kyc-profile-edit");
+        const canUpdateKyc = profile.registration_status === "APPROVED" && ["APPROVED", "CHANGES_REQUESTED", "REJECTED"].includes(state);
+        if (editKyc) {
+          editKyc.hidden = !canUpdateKyc;
+          editKyc.textContent = state === "APPROVED" ? "Request KYC update" : "Update and resubmit KYC";
+        }
         const details = $("collector-kyc-profile-details");
         if (details) {
           details.replaceChildren();
@@ -641,7 +649,9 @@
             item.append(strong, text); details.appendChild(item);
           };
           addDetail("Vehicle", profile.vehicle_make_model);
+          addDetail("Vehicle color", profile.vehicle_color);
           addDetail("Plate number", profile.vehicle_plate_number);
+          addDetail("Plate color", profile.plate_color);
           addDetail("ID type", profile.id_doc_type);
           addDetail("NIN", profile.nin_last_four ? `•••••••${profile.nin_last_four}` : null);
           addDetail("Guarantor", profile.guarantor_name);
@@ -658,6 +668,95 @@
       }).catch((error) => {
         const note = $("collector-kyc-profile-note");
         if (note) note.textContent = error.message || "KYC profile could not be loaded.";
+      });
+
+      const updateForm = $("collector-kyc-profile-form");
+      const updateNote = $("collector-kyc-profile-update-note");
+      const profileKycFields = {
+        "profile-kyc-id-type": "id_doc_type",
+        "profile-kyc-plate": "vehicle_plate_number",
+        "profile-kyc-make-model": "vehicle_make_model",
+        "profile-kyc-vehicle-color": "vehicle_color",
+        "profile-kyc-plate-color": "plate_color",
+        "profile-kyc-guarantor-name": "guarantor_name",
+        "profile-kyc-guarantor-phone": "guarantor_phone",
+        "profile-kyc-guarantor-relationship": "guarantor_relationship"
+      };
+      $("collector-kyc-profile-edit")?.addEventListener("click", () => {
+        if (!collectorKycProfile || !updateForm) return;
+        const state = collectorKycProfile.kyc_review_status || collectorKycProfile.kyc_status;
+        if (collectorKycProfile.registration_status !== "APPROVED" || !["APPROVED", "CHANGES_REQUESTED", "REJECTED"].includes(state)) return;
+        if (state === "APPROVED" && !window.confirm("Submitting a KYC update pauses pickup access until Admin reviews and approves the new details. Continue?")) return;
+        for (const [id, key] of Object.entries(profileKycFields)) {
+          const field = $(id);
+          if (field) field.value = collectorKycProfile[key] || "";
+        }
+        $("profile-kyc-nin").value = "";
+        $("profile-kyc-id-file").value = "";
+        $("profile-kyc-selfie-file").value = "";
+        $("profile-kyc-vehicle-file").value = "";
+        if (updateNote) {
+          updateNote.textContent = state === "APPROVED"
+            ? "Your KYC update is not sent yet. Pickup access will pause only after you submit it."
+            : `Admin requested a corrected KYC submission.${collectorKycProfile.kyc_review_reason ? ` Note: ${collectorKycProfile.kyc_review_reason}` : ""}`;
+          updateNote.classList.remove("hidden");
+        }
+        updateForm.hidden = false;
+        updateForm.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      $("collector-kyc-profile-cancel")?.addEventListener("click", () => {
+        if (updateForm) updateForm.hidden = true;
+        if (updateNote) updateNote.classList.add("hidden");
+        updateForm?.reset();
+      });
+      updateForm?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const files = [
+          [$("profile-kyc-id-file").files[0], "ID document", ["image/jpeg", "image/png", "image/webp", "application/pdf"]],
+          [$("profile-kyc-selfie-file").files[0], "Selfie", ["image/jpeg", "image/png", "image/webp"]],
+          [$("profile-kyc-vehicle-file").files[0], "Vehicle photo", ["image/jpeg", "image/png", "image/webp"]]
+        ];
+        for (const [file, label, types] of files) {
+          if (!file) { show($("collector-kyc-profile-update-status"), `Choose a new ${label.toLowerCase()} file.`, true); return; }
+          if (file.size > 5 * 1024 * 1024) { show($("collector-kyc-profile-update-status"), `${label} must be 5 MB or smaller.`, true); return; }
+          if (!types.includes(file.type)) { show($("collector-kyc-profile-update-status"), `Choose a supported ${label.toLowerCase()} file.`, true); return; }
+        }
+        const details = {
+          nin_number: $("profile-kyc-nin").value.trim(),
+          id_doc_type: $("profile-kyc-id-type").value,
+          vehicle_plate_number: $("profile-kyc-plate").value.trim(),
+          vehicle_make_model: $("profile-kyc-make-model").value.trim(),
+          vehicle_color: $("profile-kyc-vehicle-color").value.trim(),
+          plate_color: $("profile-kyc-plate-color").value.trim(),
+          guarantor_name: $("profile-kyc-guarantor-name").value.trim(),
+          guarantor_phone: $("profile-kyc-guarantor-phone").value.trim().replace(/[\s().-]/g, ""),
+          guarantor_relationship: $("profile-kyc-guarantor-relationship").value.trim()
+        };
+        if (!/^\d{11}$/.test(details.nin_number)) { show($("collector-kyc-profile-update-status"), "Enter the full NIN as exactly 11 digits.", true); return; }
+        if (!/^\+?\d{7,15}$/.test(details.guarantor_phone)) { show($("collector-kyc-profile-update-status"), "Enter a valid guarantor phone number.", true); return; }
+        const submit = updateForm.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        try {
+          show($("collector-kyc-profile-update-status"), "Uploading new ID evidence…");
+          const idDoc = await api.collectors.uploadKycFile(files[0][0], "id-document");
+          show($("collector-kyc-profile-update-status"), "Uploading new selfie…");
+          const selfie = await api.collectors.uploadKycFile(files[1][0], "selfie");
+          show($("collector-kyc-profile-update-status"), "Uploading new vehicle photo…");
+          const vehicle = await api.collectors.uploadKycFile(files[2][0], "vehicle");
+          show($("collector-kyc-profile-update-status"), "Submitting your updated KYC for Admin review…");
+          await api.collectors.submitKyc({ ...details, id_doc_path: idDoc.path, live_selfie_path: selfie.path, vehicle_photo_path: vehicle.path });
+          show($("collector-kyc-profile-update-status"), "KYC submitted. Pickup access is paused until Admin reviews the updated details.");
+          if (updateNote) updateNote.textContent = "Updated KYC is awaiting Admin review. Pickup actions remain locked until it is approved.";
+          updateForm.hidden = true;
+          const statusNode = $("collector-kyc-profile-status");
+          if (statusNode) {
+            statusNode.textContent = "Updated · awaiting Admin review";
+            statusNode.className = "rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800";
+          }
+          setTimeout(() => location.reload(), 900);
+        } catch (error) {
+          show($("collector-kyc-profile-update-status"), error.message || "The KYC update could not be submitted. Try again.", true);
+        } finally { submit.disabled = false; }
       });
     }
 
@@ -862,6 +961,8 @@
           "id-doc-type": status.id_doc_type,
           "vehicle-plate-number": status.vehicle_plate_number,
           "vehicle-make-model": status.vehicle_make_model,
+          "vehicle-color": status.vehicle_color,
+          "plate-color": status.plate_color,
           "guarantor-name": status.guarantor_name,
           "guarantor-phone": status.guarantor_phone,
           "guarantor-relationship": status.guarantor_relationship
@@ -890,8 +991,35 @@
       if ($("collector-registration-status")) {
         $("collector-registration-status").textContent = registrationMessages[registrationState] || `Signup review: ${registrationState}.`;
       }
+      const state = status.kyc_review_status || status.kyc_status || "NOT_SUBMITTED";
+      const approved = state === "APPROVED";
+      const approvalBanner = $("collector-kyc-approved-banner");
+      if (approvalBanner) approvalBanner.hidden = !approved;
+      if (approved) {
+        const approvedMessage = $("collector-kyc-approved-message");
+        const continueLink = $("collector-kyc-approved-home");
+        const canStartWork = registrationState === "APPROVED";
+        if (approvedMessage) approvedMessage.textContent = canStartWork
+          ? `Your identity and vehicle details are approved${status.badge_id ? ` · badge ${status.badge_id}` : ""}. Continue to your pickup queue. To request changes, use Profile.`
+          : "Your KYC is approved, but Admin must review your updated contact details before pickup access resumes.";
+        if (continueLink) continueLink.hidden = !canStartWork;
+      }
+      const kycSection = $("collector-kyc-section");
+      if (kycSection) kycSection.hidden = approved || registrationState !== "APPROVED" || !hasPhone || state !== "NOT_SUBMITTED";
+      const followupBanner = $("collector-kyc-followup-banner");
+      const followupTitle = $("collector-kyc-followup-title");
+      const followupMessage = $("collector-kyc-followup-message");
+      const followupProfileLink = $("collector-kyc-followup-profile-link");
+      const needsFollowup = state === "PENDING" || state === "CHANGES_REQUESTED" || state === "REJECTED";
+      if (followupBanner) followupBanner.hidden = !needsFollowup;
+      if (followupTitle) followupTitle.textContent = state === "PENDING" ? "KYC submitted · awaiting Admin review" : state === "CHANGES_REQUESTED" ? "Admin requested KYC corrections" : "KYC was declined";
+      if (followupMessage) followupMessage.textContent = state === "PENDING"
+        ? "Your evidence is with Admin for review. Pickup actions stay locked until a decision is recorded."
+        : state === "CHANGES_REQUESTED"
+          ? `Update the requested details from Profile and submit fresh evidence.${status.kyc_review_reason ? ` Admin note: ${status.kyc_review_reason}` : ""}`
+          : `Contact Admin or update your application from Profile before resubmitting.${status.kyc_review_reason ? ` Admin note: ${status.kyc_review_reason}` : ""}`;
+      if (followupProfileLink) followupProfileLink.hidden = registrationState !== "APPROVED" || !["CHANGES_REQUESTED", "REJECTED"].includes(state);
       if ($("collector-kyc-status")) {
-        const state = status.kyc_review_status || status.kyc_status || "NOT_SUBMITTED";
         const messages = {
           NOT_SUBMITTED: "Complete the KYC form after your signup review is accepted. The Admin will review the NIN details and private evidence.",
           PENDING: "KYC received. An Admin is reviewing your details and evidence. Pickup actions stay locked during review.",
@@ -900,25 +1028,10 @@
           CHANGES_REQUESTED: `Admin asked you to update and resubmit your KYC${status.kyc_review_reason ? `: ${status.kyc_review_reason}` : "."}`
         };
         $("collector-kyc-status").textContent = messages[state] || `Verification status: ${state}.`;
-        const canEditKyc = hasPhone && registrationState === "APPROVED" && ["NOT_SUBMITTED", "CHANGES_REQUESTED", "REJECTED"].includes(state);
+        const canEditKyc = hasPhone && registrationState === "APPROVED" && state === "NOT_SUBMITTED";
         if (kycFields) kycFields.disabled = !canEditKyc;
-        const editKyc = $("collector-kyc-edit");
-        if (editKyc) {
-          editKyc.hidden = !(state === "APPROVED" && registrationState === "APPROVED");
-          editKyc.classList.toggle("hidden", editKyc.hidden);
-          editKyc.disabled = !hasPhone;
-        }
-        if ($("collector-kyc-edit-note")) {
-          const note = $("collector-kyc-edit-note");
-          note.textContent = canEditKyc && state === "CHANGES_REQUESTED"
-            ? `Your vehicle and guarantor details are prefilled. Re-enter your full NIN and upload fresh evidence, then submit the requested corrections. Admin note: ${status.kyc_review_reason || "See Admin feedback."}`
-            : canEditKyc && state === "REJECTED"
-              ? `Your vehicle and guarantor details are prefilled. Re-enter your full NIN and upload fresh evidence before resubmitting. Admin note: ${status.kyc_review_reason || "See Admin feedback."}`
-              : "";
-          note.classList.toggle("hidden", !note.textContent);
-        }
       }
-      if ((status.kyc_review_status || status.kyc_status) === "APPROVED" && registrationState === "APPROVED" && $("collector-home-link")) $("collector-home-link").hidden = false;
+      if ($("collector-home-link")) $("collector-home-link").hidden = !(approved && registrationState === "APPROVED");
       return status;
     };
     const refreshCollectorStatus = async () => {
@@ -934,17 +1047,6 @@
     };
     $("collector-refresh-status")?.addEventListener("click", refreshCollectorStatus);
     refreshCollectorStatus();
-    $("collector-kyc-edit")?.addEventListener("click", () => {
-      if (!kycFields || !collectorStatus || collectorStatus.registration_status !== "APPROVED") return;
-      if (!window.confirm("Submitting a KYC update will pause pickup access until Admin reviews and approves the new details. Continue?")) return;
-      kycFields.disabled = false;
-      $("collector-kyc-edit").hidden = true;
-      if ($("collector-kyc-edit-note")) {
-        $("collector-kyc-edit-note").textContent = "Your current vehicle and guarantor details are prefilled. Re-enter your full NIN and upload fresh evidence. Pickup access pauses when you submit and returns after Admin approval.";
-        $("collector-kyc-edit-note").classList.remove("hidden");
-      }
-      kycFields.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
     const pinList = $("collector-pins");
     const weightPanel = $("weigh-panel");
     let activePickupId = null;
@@ -1034,7 +1136,9 @@
         guarantor_name: $("guarantor-name")?.value.trim() || "",
         guarantor_phone: $("guarantor-phone")?.value.trim() || "",
         guarantor_relationship: $("guarantor-relationship")?.value.trim() || "",
-        vehicle_make_model: $("vehicle-make-model")?.value.trim() || ""
+        vehicle_make_model: $("vehicle-make-model")?.value.trim() || "",
+        vehicle_color: $("vehicle-color")?.value.trim() || "",
+        plate_color: $("plate-color")?.value.trim() || ""
       };
       if (Object.values(details).some((value) => !value)) { show(notice, "Complete all required fields before uploading files.", true); return; }
       if (!/^\d{11}$/.test(details.nin_number)) { show(notice, "Enter the NIN as exactly 11 digits, without spaces or symbols.", true); $("nin-number")?.focus(); return; }
@@ -1045,6 +1149,9 @@
       }
       if (details.vehicle_make_model.length < 2 || details.vehicle_make_model.length > 120) {
         show(notice, "Enter the vehicle make and model (2–120 characters).", true); $("vehicle-make-model")?.focus(); return;
+      }
+      if (details.vehicle_color.length > 60 || details.plate_color.length > 60) {
+        show(notice, "Vehicle and plate colors must be 60 characters or fewer.", true); return;
       }
       const submitButton = event.currentTarget.querySelector('button[type="submit"]');
       try {
