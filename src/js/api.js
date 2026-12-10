@@ -179,17 +179,17 @@
       setSuspension: (id, is_suspended, reason) => request("/admin/users/" + encodeURIComponent(id) + "/suspension", {
         method: "PATCH", body: JSON.stringify({ is_suspended, ...(reason ? { reason } : {}) })
       }),
-      purgeUser: (id, reason, confirm_email) => request("/admin/users/" + encodeURIComponent(id) + "/purge", {
-        method: "DELETE", body: JSON.stringify({ reason, confirm_email })
+      purgeUser: (id) => request("/admin/users/" + encodeURIComponent(id) + "/purge", {
+        method: "DELETE"
       }),
-      removePickup: (id, reason) => request("/admin/pickups/" + encodeURIComponent(id), {
-        method: "DELETE", body: JSON.stringify({ reason })
+      removePickup: (id) => request("/admin/pickups/" + encodeURIComponent(id), {
+        method: "DELETE"
       }),
-      purgePickup: (id, reason) => request("/admin/pickups/" + encodeURIComponent(id) + "/purge", {
-        method: "POST", body: JSON.stringify({ reason, confirmation: "DELETE TEST PICKUP" })
+      purgePickup: (id) => request("/admin/pickups/" + encodeURIComponent(id) + "/purge", {
+        method: "POST"
       }),
-      purgeDispute: (id, reason) => request("/admin/disputes/" + encodeURIComponent(id) + "/purge", {
-        method: "DELETE", body: JSON.stringify({ reason, confirmation: "DELETE TEST DISPUTE" })
+      purgeDispute: (id) => request("/admin/disputes/" + encodeURIComponent(id) + "/purge", {
+        method: "DELETE"
       }),
       resolveDispute: (id, action, adjustedPayout) => request("/admin/disputes/" + encodeURIComponent(id) + "/resolve", {
         method: "PATCH",

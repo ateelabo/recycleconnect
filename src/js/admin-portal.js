@@ -218,7 +218,7 @@
         const registeredCount = result.pending_collectors?.length || 0;
         const signupCount = (result.pending_collectors || []).filter((collector) => collector.registration_status === "PENDING").length;
         const kycCount = (result.pending_collectors || []).filter((collector) => collector.kyc_review_status === "PENDING").length;
-        if (!registeredCount) show(notice, "No collector accounts have signed up yet.");
+        if (!registeredCount) show(notice, "No collectors are waiting for review.");
         else show(notice, `${registeredCount} collector item${registeredCount === 1 ? "" : "s"} · ${signupCount} signup review${signupCount === 1 ? "" : "s"} · ${kycCount} KYC review${kycCount === 1 ? "" : "s"} awaiting action.`);
       } catch (error) {
         list.replaceChildren();
@@ -355,18 +355,14 @@
           const purgeTestDispute = document.createElement("button");
           purgeTestDispute.type = "button";
           purgeTestDispute.className = "rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50";
-          purgeTestDispute.textContent = "Delete test dispute";
+          purgeTestDispute.textContent = "Delete dispute";
           purgeTestDispute.title = "Deletes only the dispute record; its pickup and wallet remain unchanged.";
           purgeTestDispute.addEventListener("click", async () => {
-            const reasonText = window.prompt("Why is this a test dispute to delete? (5–500 characters)");
-            if (reasonText === null) return;
-            if (reasonText.trim().length < 5) { show(notice, "Enter a reason of at least 5 characters.", true); return; }
-            const confirmation = window.prompt("This removes only the dispute record. The pickup and wallet are unchanged. Type DELETE TEST DISPUTE to continue.");
-            if (confirmation !== "DELETE TEST DISPUTE") { show(notice, "Confirmation did not match; dispute was not deleted.", true); return; }
+            if (!window.confirm("Delete only this dispute record? Its pickup and wallet entries will remain, and the deletion will be recorded.")) return;
             purgeTestDispute.disabled = true;
             try {
-              await api.admin.purgeDispute(dispute.id, reasonText.trim());
-              show(notice, "Test dispute deleted and recorded. Pickup and wallet were left unchanged.");
+              await api.admin.purgeDispute(dispute.id);
+              show(notice, "Dispute deleted and recorded. Pickup and wallet were left unchanged.");
               await loadDisputes();
             } catch (error) { show(notice, error.message || "Could not delete this dispute.", true); purgeTestDispute.disabled = false; }
           });

@@ -848,9 +848,25 @@
     const phoneStatus = $("collector-phone-status");
     const kycFields = $("collector-kyc-fields");
     let collectorStatus = null;
+    let collectorKycFieldsLoaded = false;
     const loadCollectorStatus = async () => {
       const status = await api.collectors.profile();
       collectorStatus = status;
+      if (!collectorKycFieldsLoaded) {
+        const existingKyc = {
+          "id-doc-type": status.id_doc_type,
+          "vehicle-plate-number": status.vehicle_plate_number,
+          "vehicle-make-model": status.vehicle_make_model,
+          "guarantor-name": status.guarantor_name,
+          "guarantor-phone": status.guarantor_phone,
+          "guarantor-relationship": status.guarantor_relationship
+        };
+        for (const [id, value] of Object.entries(existingKyc)) {
+          const field = $(id);
+          if (field && value) field.value = value;
+        }
+        collectorKycFieldsLoaded = true;
+      }
       const cachedProfile = JSON.parse(localStorage.getItem("recycleconnect_profile") || "{}");
       const hasPhone = typeof status.has_phone === "boolean"
         ? status.has_phone
@@ -890,9 +906,9 @@
         if ($("collector-kyc-edit-note")) {
           const note = $("collector-kyc-edit-note");
           note.textContent = canEditKyc && state === "CHANGES_REQUESTED"
-            ? `Please update the requested details and submit again. Admin note: ${status.kyc_review_reason || "See Admin feedback."}`
+            ? `Your vehicle and guarantor details are prefilled. Re-enter your full NIN and upload fresh evidence, then submit the requested corrections. Admin note: ${status.kyc_review_reason || "See Admin feedback."}`
             : canEditKyc && state === "REJECTED"
-              ? `Your KYC was declined. Correct the details and resubmit. Admin note: ${status.kyc_review_reason || "See Admin feedback."}`
+              ? `Your vehicle and guarantor details are prefilled. Re-enter your full NIN and upload fresh evidence before resubmitting. Admin note: ${status.kyc_review_reason || "See Admin feedback."}`
               : "";
           note.classList.toggle("hidden", !note.textContent);
         }
@@ -916,11 +932,10 @@
     $("collector-kyc-edit")?.addEventListener("click", () => {
       if (!kycFields || !collectorStatus || collectorStatus.registration_status !== "APPROVED") return;
       if (!window.confirm("Submitting a KYC update will pause pickup access until Admin reviews and approves the new details. Continue?")) return;
-      $("collector-kyc-form")?.reset();
       kycFields.disabled = false;
       $("collector-kyc-edit").hidden = true;
       if ($("collector-kyc-edit-note")) {
-        $("collector-kyc-edit-note").textContent = "Enter the updated identity and vehicle details and upload fresh evidence. Pickup access pauses when you submit and returns after Admin approval.";
+        $("collector-kyc-edit-note").textContent = "Your current vehicle and guarantor details are prefilled. Re-enter your full NIN and upload fresh evidence. Pickup access pauses when you submit and returns after Admin approval.";
         $("collector-kyc-edit-note").classList.remove("hidden");
       }
       kycFields.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1118,13 +1133,32 @@
     const current = session();
     if (!current.authenticated || current.role !== "ADMIN") { location.replace("../admin/"); return; }
     let currentPage = 1;
+    let totalPickups = 0;
+    let pageSize = 10;
+    let loadingHistory = false;
     const list = $("admin-history-list");
+    const previousButton = $("admin-history-prev");
+    const nextButton = $("admin-history-next");
+    const updatePagination = () => {
+      if ($("admin-history-page")) {
+        const totalPages = Math.max(1, Math.ceil(totalPickups / pageSize));
+        $("admin-history-page").textContent = `Page ${currentPage} of ${totalPages} · ${totalPickups} pickups`;
+      }
+      if (previousButton) previousButton.disabled = loadingHistory || currentPage <= 1;
+      if (nextButton) nextButton.disabled = loadingHistory || currentPage * pageSize >= totalPickups;
+    };
     const statusText = { SCHEDULED: "Scheduled", EN_ROUTE: "En route", ARRIVED: "Arrived", COMPLETED: "Completed", DISPUTED: "Disputed", SKIPPED: "Skipped" };
     const loadHistory = async (requestedPage = 1) => {
-      currentPage = requestedPage;
+      if (loadingHistory) return;
+      const page = Math.max(1, Number.parseInt(requestedPage, 10) || 1);
+      loadingHistory = true;
+      updatePagination();
       list.textContent = "Loading pickup records…";
       try {
-        const data = await api.admin.pickupHistory(currentPage);
+        const data = await api.admin.pickupHistory(page);
+        currentPage = Number(data.page) || page;
+        totalPickups = Number(data.total) || 0;
+        pageSize = Number(data.page_size) || 10;
         list.replaceChildren();
         (data.history || []).forEach((pickup) => {
           const row = document.createElement("article"); row.className = "grid gap-2 p-4 text-sm sm:grid-cols-4 sm:items-center";
@@ -1139,10 +1173,9 @@
             remove.type = "button"; remove.className = "rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 sm:col-span-4 sm:justify-self-end";
             remove.textContent = "Remove scheduled pickup";
             remove.addEventListener("click", async () => {
-              const reason = window.prompt("Why are you removing this scheduled pickup? (5–500 characters)");
-              if (reason === null) return;
+              if (!window.confirm("Remove this scheduled pickup from the active schedule? The removal will be recorded in Admin history.")) return;
               try {
-                await api.admin.removePickup(pickup.pickup_id, reason.trim());
+                await api.admin.removePickup(pickup.pickup_id);
                 show($("admin-history-notice"), "Pickup removed. The action is recorded in moderation history.");
                 await loadHistory(currentPage);
               } catch (error) { show($("admin-history-notice"), error.message, true); }
@@ -1152,18 +1185,14 @@
           const purge = document.createElement("button");
           purge.type = "button";
           purge.className = "rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 sm:col-span-4 sm:justify-self-end";
-          purge.textContent = "Permanently delete test pickup";
+          purge.textContent = "Delete pickup permanently";
           purge.title = "Removes the pickup, disputes, linked wallet entries, and reverses the linked wallet amount when safe.";
           purge.addEventListener("click", async () => {
-            const reason = window.prompt("Why is this pickup being deleted as test/junk data? (5–500 characters)");
-            if (reason === null) return;
-            if (reason.trim().length < 5) { show($("admin-history-notice"), "Enter a reason of at least 5 characters.", true); return; }
-            const confirmation = window.prompt("This permanently deletes the pickup and linked dispute/wallet rows and reverses its household wallet credits. Type DELETE TEST PICKUP to continue.");
-            if (confirmation !== "DELETE TEST PICKUP") { show($("admin-history-notice"), "Confirmation did not match; pickup was not deleted.", true); return; }
+            if (!window.confirm("Permanently delete this pickup, its linked disputes and wallet entries, and reverse the linked household wallet credit? This action is recorded and cannot be undone.")) return;
             purge.disabled = true;
             try {
-              const result = await api.admin.purgePickup(pickup.pickup_id, reason.trim());
-              show($("admin-history-notice"), result.storage_cleanup_complete ? "Test pickup, linked disputes, and wallet entries were deleted; wallet credit was reversed." : "Pickup was deleted, but its private scale photo needs cleanup in Supabase Storage.");
+              const result = await api.admin.purgePickup(pickup.pickup_id);
+              show($("admin-history-notice"), result.storage_cleanup_complete ? "Pickup, linked disputes, and wallet entries were deleted; wallet credit was reversed." : "Pickup was deleted, but its private scale photo needs cleanup in Supabase Storage.");
               await loadHistory(currentPage);
             } catch (error) { show($("admin-history-notice"), error.message || "Could not delete this pickup safely.", true); purge.disabled = false; }
           });
@@ -1171,17 +1200,17 @@
           list.appendChild(row);
         });
         if (!data.total) { const empty = document.createElement("p"); empty.className = "p-5 text-sm text-slate-500"; empty.textContent = "No pickup records are available."; list.appendChild(empty); }
-        $("admin-history-page").textContent = `Page ${data.page} · ${data.total} pickups`;
-        $("admin-history-prev").disabled = data.page <= 1;
-        $("admin-history-next").disabled = data.page * data.page_size >= data.total;
         show($("admin-history-notice"), "Pickup history loaded from the platform database.");
       } catch (error) {
         list.textContent = error.message || "Could not load pickup history.";
         show($("admin-history-notice"), error.message || "Could not load pickup history.", true);
+      } finally {
+        loadingHistory = false;
+        updatePagination();
       }
     };
-    $("admin-history-prev")?.addEventListener("click", () => loadHistory(currentPage - 1));
-    $("admin-history-next")?.addEventListener("click", () => loadHistory(currentPage + 1));
+    previousButton?.addEventListener("click", () => loadHistory(currentPage - 1));
+    nextButton?.addEventListener("click", () => loadHistory(currentPage + 1));
     $("admin-history-logout")?.addEventListener("click", () => { api.signOut(); location.replace("../admin/"); });
     loadHistory();
   }
