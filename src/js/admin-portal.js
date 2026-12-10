@@ -352,6 +352,25 @@
             }
           });
           if (pending) actions.append(select, amount, resolve);
+          const purgeTestDispute = document.createElement("button");
+          purgeTestDispute.type = "button";
+          purgeTestDispute.className = "rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50";
+          purgeTestDispute.textContent = "Delete test dispute";
+          purgeTestDispute.title = "Deletes only the dispute record; its pickup and wallet remain unchanged.";
+          purgeTestDispute.addEventListener("click", async () => {
+            const reasonText = window.prompt("Why is this a test dispute to delete? (5–500 characters)");
+            if (reasonText === null) return;
+            if (reasonText.trim().length < 5) { show(notice, "Enter a reason of at least 5 characters.", true); return; }
+            const confirmation = window.prompt("This removes only the dispute record. The pickup and wallet are unchanged. Type DELETE TEST DISPUTE to continue.");
+            if (confirmation !== "DELETE TEST DISPUTE") { show(notice, "Confirmation did not match; dispute was not deleted.", true); return; }
+            purgeTestDispute.disabled = true;
+            try {
+              await api.admin.purgeDispute(dispute.id, reasonText.trim());
+              show(notice, "Test dispute deleted and recorded. Pickup and wallet were left unchanged.");
+              await loadDisputes();
+            } catch (error) { show(notice, error.message || "Could not delete this dispute.", true); purgeTestDispute.disabled = false; }
+          });
+          actions.appendChild(purgeTestDispute);
           card.append(heading, details, evidence, actions);
           list.appendChild(card);
         }

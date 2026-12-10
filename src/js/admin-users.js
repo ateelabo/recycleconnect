@@ -50,6 +50,25 @@
             catch (error) { show(error.message, true); }
           });
           actions.appendChild(restore);
+          const purge = document.createElement("button");
+          purge.type = "button"; purge.textContent = "Delete test account permanently";
+          purge.className = "rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50";
+          purge.addEventListener("click", async () => {
+            const reasonText = window.prompt("Why is this disposable test account being deleted? (5–500 characters)");
+            if (reasonText === null) return;
+            if (reasonText.trim().length < 5) { show("Enter a reason of at least 5 characters.", true); return; }
+            const emailConfirmation = window.prompt(`This permanently deletes the account, owned pickups, disputes, wallet entries, and KYC/profile data. Pickups assigned to this person for other households remain, with the collector assignment cleared. Enter the exact email to confirm: ${user.email}`);
+            if (emailConfirmation === null) return;
+            if (emailConfirmation.trim().toLowerCase() !== String(user.email || "").toLowerCase()) { show("The email did not match; account was not deleted.", true); return; }
+            if (!window.confirm("Permanently delete this suspended test account? This cannot be undone.")) return;
+            purge.disabled = true;
+            try {
+              const result = await api.admin.purgeUser(user.id, reasonText.trim(), emailConfirmation.trim());
+              show(result.storage_cleanup_complete ? "Test account permanently deleted and recorded." : "Account deleted; one or more private files need cleanup in Supabase Storage.");
+              await loadAccounts();
+            } catch (error) { show(error.message || "Could not delete this account.", true); purge.disabled = false; }
+          });
+          actions.appendChild(purge);
         } else {
           const reason = document.createElement("input");
           reason.type = "text"; reason.maxLength = 500; reason.minLength = 5;
@@ -76,7 +95,8 @@
       historyList.replaceChildren();
       for (const action of audit.history || []) {
         const row = document.createElement("article"); row.className = "grid gap-1 p-4 sm:grid-cols-[1fr_auto]";
-        const label = action.action === "REMOVE_PICKUP" ? "Removed pickup" : action.action === "SUSPEND" ? "Suspended account" : "Restored account";
+        const labels = { REMOVE_PICKUP: "Removed scheduled pickup", PURGE_PICKUP: "Permanently deleted test pickup", DELETE_USER: "Permanently deleted account", SUSPEND: "Suspended account", RESTORE: "Restored account" };
+        const label = labels[action.action] || action.action;
         addText(row, "strong", `${label}: ${action.target_label || action.target_id}`, "text-sm text-slate-900");
         addText(row, "span", new Date(action.created_at).toLocaleString("en-NG"), "text-xs text-slate-500 sm:text-right");
         addText(row, "p", `By ${action.admin_name || "Admin"} · ${action.reason}`, "text-sm text-slate-600 sm:col-span-2");

@@ -1149,6 +1149,25 @@
             });
             row.append(remove);
           }
+          const purge = document.createElement("button");
+          purge.type = "button";
+          purge.className = "rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 sm:col-span-4 sm:justify-self-end";
+          purge.textContent = "Permanently delete test pickup";
+          purge.title = "Removes the pickup, disputes, linked wallet entries, and reverses the linked wallet amount when safe.";
+          purge.addEventListener("click", async () => {
+            const reason = window.prompt("Why is this pickup being deleted as test/junk data? (5–500 characters)");
+            if (reason === null) return;
+            if (reason.trim().length < 5) { show($("admin-history-notice"), "Enter a reason of at least 5 characters.", true); return; }
+            const confirmation = window.prompt("This permanently deletes the pickup and linked dispute/wallet rows and reverses its household wallet credits. Type DELETE TEST PICKUP to continue.");
+            if (confirmation !== "DELETE TEST PICKUP") { show($("admin-history-notice"), "Confirmation did not match; pickup was not deleted.", true); return; }
+            purge.disabled = true;
+            try {
+              const result = await api.admin.purgePickup(pickup.pickup_id, reason.trim());
+              show($("admin-history-notice"), result.storage_cleanup_complete ? "Test pickup, linked disputes, and wallet entries were deleted; wallet credit was reversed." : "Pickup was deleted, but its private scale photo needs cleanup in Supabase Storage.");
+              await loadHistory(currentPage);
+            } catch (error) { show($("admin-history-notice"), error.message || "Could not delete this pickup safely.", true); purge.disabled = false; }
+          });
+          row.append(purge);
           list.appendChild(row);
         });
         if (!data.total) { const empty = document.createElement("p"); empty.className = "p-5 text-sm text-slate-500"; empty.textContent = "No pickup records are available."; list.appendChild(empty); }
