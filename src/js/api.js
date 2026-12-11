@@ -173,6 +173,10 @@
     pickups: {
       dashboard: () => request("/pickups/dashboard"),
       history: (page = 1) => request("/pickups/history?page=" + encodeURIComponent(page)),
+      uploadPhoto: (file) => request("/pickups/one-off/photo", {
+        method: "POST", body: file,
+        headers: { "Content-Type": file.type || "image/jpeg" }
+      }),
       oneOff: (materials, scheduledDate, photoUrl) => request("/pickups/one-off", {
         method: "POST",
         body: JSON.stringify({ materials, scheduled_date: scheduledDate, load_photo_url: photoUrl })

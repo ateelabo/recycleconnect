@@ -8,7 +8,7 @@
     element.textContent = message;
     element.classList.toggle("text-red-600", error);
   };
-  const photoToDataUrl = async (file) => {
+  const photoToUploadBlob = async (file) => {
     const bitmap = await createImageBitmap(file);
     const canvas = document.createElement("canvas");
     const scale = Math.min(1, 720 / Math.max(bitmap.width, bitmap.height));
@@ -21,12 +21,7 @@
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
       if (!blob) continue;
       if (blob.size > 70 * 1024) continue;
-      return await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error("Could not read the compressed image."));
-        reader.readAsDataURL(blob);
-      });
+      return blob;
     }
     throw new Error("This photo is too large to send to the backend. Choose a smaller image.");
   };
@@ -499,17 +494,24 @@
       event.preventDefault(); event.stopImmediatePropagation();
       const file = $("oneoff-photo").files[0];
       const message = $("oneoff-message");
+      const submitButton = event.currentTarget.querySelector('button[type="submit"]');
       const chosen = $("oneoff-material").value.toUpperCase();
       if (!chosen) { show(message, "Choose a material type.", true); return; }
       if (!file) { show(message, "Choose a load photo first.", true); return; }
       const materials = chosen === "MIXED" ? ["PET", "CANS", "CARTONS", "GLASS"] : [chosen];
       try {
+        if (submitButton) submitButton.disabled = true;
+        show(message, "Preparing pickup photo…");
+        const photo = await photoToUploadBlob(file);
+        show(message, "Uploading pickup photo securely…");
+        const uploaded = await api.pickups.uploadPhoto(photo);
+        if (!uploaded?.path) throw new Error("The photo upload did not return a storage path. Please try again.");
         show(message, "Submitting pickup request…");
-        const photo = await photoToDataUrl(file);
-        await api.pickups.oneOff(materials, $("oneoff-date").value, photo);
+        await api.pickups.oneOff(materials, $("oneoff-date").value, uploaded.path);
         show(message, "Pickup request submitted.");
         setTimeout(() => location.reload(), 500);
-      } catch (error) { show(message, error.message, true); }
+      } catch (error) { show(message, error.message || "Could not submit the pickup request. Please try again.", true); }
+      finally { if (submitButton) submitButton.disabled = false; }
     }, true);
     $("oneoff-material")?.addEventListener("change", () => {
       if ($("oneoff-material").value && /material/i.test($("oneoff-message")?.textContent || "")) show($("oneoff-message"), "");
