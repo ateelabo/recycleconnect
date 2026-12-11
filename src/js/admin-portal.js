@@ -293,9 +293,7 @@
     };
     $("collectors-refresh")?.addEventListener("click", loadCollectors);
     loadCollectors();
-    window.setInterval(() => {
-      if (!document.hidden) loadCollectors();
-    }, 30000);
+    api.watchLiveData(loadCollectors, 30000);
   }
 
   if (page === "admin-dispute.html") {
@@ -406,5 +404,6 @@
     };
     $("disputes-refresh")?.addEventListener("click", loadDisputes);
     loadDisputes();
+    api.watchLiveData(loadDisputes, 30000);
   }
 })();

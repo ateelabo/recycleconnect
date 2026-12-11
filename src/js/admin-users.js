@@ -11,6 +11,7 @@
     notice.textContent = message;
     notice.classList.toggle("text-red-600", isError);
   };
+  let loadingAccounts = false;
 
   function addText(parent, tag, value, className = "") {
     const node = document.createElement(tag);
@@ -21,6 +22,8 @@
   }
 
   async function loadAccounts() {
+    if (loadingAccounts) return;
+    loadingAccounts = true;
     const list = $("admin-users-list");
     list.textContent = "Loading accounts…";
     try {
@@ -101,9 +104,12 @@
     } catch (error) {
       list.textContent = error.message || "Could not load account records.";
       show(error.message || "Could not load account records.", true);
+    } finally {
+      loadingAccounts = false;
     }
   }
 
   $("admin-users-logout").addEventListener("click", () => { api.signOut(); location.replace("../admin/"); });
   loadAccounts();
+  api.watchLiveData(loadAccounts, 60000);
 })();

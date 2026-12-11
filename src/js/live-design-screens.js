@@ -41,7 +41,10 @@
     const ratesNode = $("collector-rates");
     const metricsNode = $("collector-metrics");
     const greeting = $("collector-greeting");
+    let loadingDashboard = false;
     const load = async () => {
+      if (loadingDashboard) return;
+      loadingDashboard = true;
       if (pinsNode) pinsNode.textContent = "Loading pickup queue…";
       try {
         const [result, rateResult, summary, profileResult] = await Promise.all([
@@ -71,8 +74,7 @@
           pins.forEach((pin) => {
             const card = document.createElement("article"); card.className = "rc-card rc-soft-card";
             const title = document.createElement("h2"); title.textContent = statusLabel(pin.status);
-            card.append(title, infoRow("Pickup time", dateText(pin.scheduled_date)), infoRow("Address", pin.address || "Address unavailable"),
-              infoRow("Materials", (pin.materials || []).join(" · ") || "Not listed"));
+            card.append(title, infoRow("Pickup time", dateText(pin.scheduled_date)), infoRow("Address", pin.address || "Address unavailable"));
             if (Number.isFinite(Number(pin.lat)) && Number.isFinite(Number(pin.lng))) {
               const map = document.createElement("a"); map.className = "rc-button secondary block small";
               map.href = `https://www.google.com/maps?q=${encodeURIComponent(`${pin.lat},${pin.lng}`)}`;
@@ -118,6 +120,8 @@
         if (pinsNode) pinsNode.textContent = error.message;
         if (ratesNode) ratesNode.textContent = "Rates unavailable.";
         notice("collector-notice", error.message || "Could not load collector data.", true);
+      } finally {
+        loadingDashboard = false;
       }
     };
     $("collector-refresh")?.addEventListener("click", load);
@@ -125,6 +129,7 @@
       if (confirm("Are you sure you want to log out?")) { api.signOut(); location.href = "./auth-choice.html"; }
     });
     load();
+    api.watchLiveData(load, 30000);
   }
 
   if (page === "collector-notification.html" || page === "collector-onsite-notification.html") {
@@ -276,8 +281,11 @@
   if (page === "collector-history.html") {
     if (!session.authenticated || session.role !== "COLLECTOR") { location.replace("./role-selection.html"); return; }
     let currentPage = 1;
+    let loadingHistory = false;
     const list = $("collector-history-list");
     const loadHistory = async (requestedPage = 1) => {
+      if (loadingHistory) return;
+      loadingHistory = true;
       currentPage = requestedPage;
       list.textContent = "Loading pickup records…";
       try {
@@ -304,6 +312,8 @@
       } catch (error) {
         list.replaceChildren(noticeBox(error.message || "Could not load pickup history."));
         notice("collector-history-notice", error.message || "Could not load pickup history.", true);
+      } finally {
+        loadingHistory = false;
       }
     };
     $("collector-history-prev")?.addEventListener("click", () => loadHistory(currentPage - 1));
@@ -312,5 +322,6 @@
       if (confirm("Are you sure you want to log out?")) { api.signOut(); location.href = "./auth-choice.html"; }
     });
     loadHistory();
+    api.watchLiveData(() => loadHistory(currentPage), 60000);
   }
 })();

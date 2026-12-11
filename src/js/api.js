@@ -50,6 +50,50 @@
     return ["HOUSEHOLD", "ESTATE", "COLLECTOR"].includes(normalized) ? normalized : "";
   }
 
+  function readSession() {
+    const token = localStorage.getItem("recycleconnect_token");
+    if (!token) return {};
+
+    const readJson = (key) => {
+      try { return JSON.parse(localStorage.getItem(key) || "null"); }
+      catch (_) { return null; }
+    };
+    const saved = readJson("recycleconnect_session") || {};
+    const savedUser = readJson("recycleconnect_user") || {};
+    const role = String(saved.role || savedUser.role || localStorage.getItem("recycleconnect_role") || "").toUpperCase();
+    if (!["ADMIN", "HOUSEHOLD", "ESTATE", "COLLECTOR"].includes(role)) return {};
+
+    const session = {
+      ...saved,
+      authenticated: true,
+      token,
+      userId: saved.userId || savedUser.id || saved.user?.id || "",
+      role,
+      name: saved.name || savedUser.name || saved.user?.full_name || "",
+      email: saved.email || savedUser.email || "",
+      user: saved.user || savedUser
+    };
+    try { localStorage.setItem("recycleconnect_session", JSON.stringify(session)); }
+    catch (_) { /* The current tab can still use the recovered session. */ }
+    return session;
+  }
+
+  function watchLiveData(callback, intervalMs = 0) {
+    let refreshing = false;
+    const refresh = () => {
+      if (document.hidden || refreshing) return;
+      const active = document.activeElement;
+      if (active?.matches?.("input, textarea, select, [contenteditable='true']")) return;
+      refreshing = true;
+      Promise.resolve().then(callback).catch(() => {}).finally(() => { refreshing = false; });
+    };
+    const onVisibility = () => { if (!document.hidden) refresh(); };
+    const onPageShow = (event) => { if (event.persisted) refresh(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pageshow", onPageShow);
+    if (intervalMs > 0) window.setInterval(refresh, intervalMs);
+  }
+
   const api = {
     baseUrl: API_BASE,
     googleClientId: GOOGLE_CLIENT_ID,
@@ -59,7 +103,8 @@
       return response.json();
     },
     request,
-    session: () => JSON.parse(localStorage.getItem("recycleconnect_session") || "{}"),
+    session: readSession,
+    watchLiveData,
     signOut() {
       ["recycleconnect_token", "recycleconnect_session", "recycleconnect_user", "recycleconnect_role", "recycleconnect_profile"]
         .forEach((key) => localStorage.removeItem(key));

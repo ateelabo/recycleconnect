@@ -1047,6 +1047,7 @@
     };
     $("collector-refresh-status")?.addEventListener("click", refreshCollectorStatus);
     refreshCollectorStatus();
+    api.watchLiveData(refreshCollectorStatus, 30000);
     const pinList = $("collector-pins");
     const weightPanel = $("weigh-panel");
     let activePickupId = null;
@@ -1229,6 +1230,7 @@
     $("admin-refresh")?.addEventListener("click", loadAdmin);
     $("admin-logout")?.addEventListener("click", () => { api.signOut(); location.replace("../admin/"); });
     loadAdmin();
+    api.watchLiveData(loadAdmin, 30000);
   }
 
   if (page === "admin-history.html") {
@@ -1315,5 +1317,6 @@
     nextButton?.addEventListener("click", () => loadHistory(currentPage + 1));
     $("admin-history-logout")?.addEventListener("click", () => { api.signOut(); location.replace("../admin/"); });
     loadHistory();
+    api.watchLiveData(() => loadHistory(currentPage), 30000);
   }
 })();
