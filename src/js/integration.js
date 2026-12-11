@@ -1075,15 +1075,6 @@
           const title = document.createElement("h3"); title.className = "font-semibold";
           title.textContent = `${pin.status} · ${new Date(pin.scheduled_date).toLocaleString("en-NG")}`;
           const address = document.createElement("p"); address.className = "mt-2 text-sm text-slate-600"; address.textContent = pin.address || "No address";
-          const materials = document.createElement("p"); materials.className = "mt-1 text-sm text-slate-600";
-          materials.textContent = `Materials: ${(pin.materials || []).join(", ") || "Not specified"}`;
-          const photoUrl = String(pin.load_photo_url || "").trim();
-          let photo = null;
-          if (/^data:image\/(jpeg|png|webp);base64,/i.test(photoUrl) || /^https:\/\//i.test(photoUrl)) {
-            photo = document.createElement("img");
-            photo.src = photoUrl; photo.alt = "Household pickup photo"; photo.loading = "lazy";
-            photo.className = "mt-3 max-h-48 w-full rounded-xl object-contain";
-          }
           const actions = document.createElement("div"); actions.className = "mt-4 flex flex-wrap gap-2";
           const addAction = (label, handler) => {
             const button = document.createElement("button"); button.type = "button";
@@ -1102,8 +1093,7 @@
             activePickupId = pin.pickup_id;
             if (weightPanel) { weightPanel.classList.remove("hidden"); weightPanel.scrollIntoView({ behavior: "smooth", block: "center" }); }
           });
-          card.append(title, address, materials);
-          if (photo) card.appendChild(photo);
+          card.append(title, address);
           card.appendChild(actions); pinList.appendChild(card);
         });
         if (!result.pins?.length) pinList.textContent = "No pickup requests are available for this date.";

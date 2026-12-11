@@ -2,11 +2,23 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #16a34a;
-  --color-brand-dark: #15803d;
+  --color-brand: #0a3b1d;
+  --color-brand-dark: #073318;
   --color-navy: #0f172a;
   --color-surface: #f8fafc;
   --color-muted: #64748b;
+
+  --color-green-50: #103b21;
+  --color-green-100: #0d351b;
+  --color-green-200: #174a2a;
+  --color-green-300: #235b35;
+  --color-green-500: #0a3b1d;
+  --color-green-600: #073318;
+  --color-green-700: #052b14;
+  --color-green-800: #042411;
+  --color-green-900: #031d0d;
+  --color-emerald-100: #174a2a;
+  --color-emerald-600: #073318;
 
   --font-sans: "Inter", sans-serif;
 }
@@ -18,7 +30,7 @@ body {
 /* RecycleConnect Custom Scrollbar */
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #16a34a #f1f5f9;
+  scrollbar-color: #0a3b1d #103b21;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -26,15 +38,32 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #103b21;
   border-radius: 20px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #16a34a;
+  background: #0a3b1d;
   border-radius: 20px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #15803d;
+  background: #073318;
 }
+
+/* Keep text readable on the forest-green utility surfaces. */
+.bg-green-50, .bg-green-100, .bg-green-200, .bg-green-300 { color: #f4f7f4; }
+.bg-green-50:is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-100:is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-200:is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-300:is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-50 :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-100 :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-200 :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-300 :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600) { color: #f4f7f4; }
+.bg-green-50 .bg-white, .bg-green-100 .bg-white, .bg-green-200 .bg-white, .bg-green-300 .bg-white { color: #17211a; }
+.bg-green-50 .bg-white :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-100 .bg-white :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-200 .bg-white :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600),
+.bg-green-300 .bg-white :is(.text-green-700, .text-green-800, .text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600) { color: #17211a; }
+[class~="hover:bg-green-50"]:hover, [class~="hover:bg-green-100"]:hover { background-color: #103b21; color: #f4f7f4; }
